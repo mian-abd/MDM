@@ -1,19 +1,37 @@
 "use client";
 
-import { ArrowRight, Brain, FlaskConical, ShieldCheck } from "lucide-react";
-import { useState } from "react";
+import { ArrowRight, BookOpen, Brain, FlaskConical, ShieldCheck } from "lucide-react";
+import { useCallback, useEffect, useState } from "react";
+import { BiologyDiscoveryHub, type BiologyStoryId } from "@/components/biology-discovery-hub";
 import { LostSignalQuest } from "@/components/lost-signal-quest";
 
 type AudienceMode = "child_safe" | "adult_demo";
 
 export function PrimerAtelier() {
-  const [ready, setReady] = useState(false);
+  const [view, setView] = useState<"setup" | "quest" | "library">("setup");
+  const [libraryUnlocked, setLibraryUnlocked] = useState(false);
+  const [libraryStory, setLibraryStory] = useState<BiologyStoryId | null>(null);
   const [childName, setChildName] = useState("Explorer");
   const [parentPin, setParentPin] = useState("");
   const [audienceMode, setAudienceMode] = useState<AudienceMode>("child_safe");
   const [sessionId, setSessionId] = useState<string | null>(null);
   const [serverRevision, setServerRevision] = useState(0);
   const readyToStart = childName.trim().length > 0 && /^\d{4}$/.test(parentPin);
+
+  useEffect(() => {
+    setLibraryUnlocked(window.localStorage.getItem("living-atelier:biology-unlocked") === "1");
+  }, []);
+
+  const unlockLibrary = useCallback(() => {
+    window.localStorage.setItem("living-atelier:biology-unlocked", "1");
+    setLibraryUnlocked(true);
+  }, []);
+
+  const openLibrary = useCallback((story?: BiologyStoryId) => {
+    unlockLibrary();
+    setLibraryStory(story ?? null);
+    setView("library");
+  }, [unlockLibrary]);
 
   async function start() {
     if (!readyToStart) return;
@@ -39,17 +57,20 @@ export function PrimerAtelier() {
     } catch {
       // The complete authored quest remains available without inference or persistence.
     }
-    setReady(true);
+    setView("quest");
   }
 
-  if (!ready) {
-    return <PrimerHandoff childName={childName} setChildName={setChildName} pin={parentPin} setPin={setParentPin} audienceMode={audienceMode} setAudienceMode={setAudienceMode} ready={readyToStart} onStart={start} />;
+  if (view === "setup") {
+    return <PrimerHandoff childName={childName} setChildName={setChildName} pin={parentPin} setPin={setParentPin} audienceMode={audienceMode} setAudienceMode={setAudienceMode} ready={readyToStart} libraryUnlocked={libraryUnlocked} onStart={start} onOpenLibrary={() => openLibrary()} />;
   }
 
-  return <LostSignalQuest childName={childName} parentPin={parentPin} audienceMode={audienceMode} sessionId={sessionId} initialRevision={serverRevision} onExit={() => setReady(false)} />;
+  return <>
+    <div hidden={view !== "quest"}><LostSignalQuest childName={childName} parentPin={parentPin} audienceMode={audienceMode} sessionId={sessionId} initialRevision={serverRevision} onExit={() => setView("setup")} onUnlock={unlockLibrary} onOpenLibrary={openLibrary} /></div>
+    {view === "library" && <BiologyDiscoveryHub initialStory={libraryStory} audienceMode={audienceMode} onBack={() => setView("quest")} />}
+  </>;
 }
 
-function PrimerHandoff({ childName, setChildName, pin, setPin, audienceMode, setAudienceMode, ready, onStart }: { childName: string; setChildName: (value: string) => void; pin: string; setPin: (value: string) => void; audienceMode: AudienceMode; setAudienceMode: (value: AudienceMode) => void; ready: boolean; onStart: () => void }) {
+function PrimerHandoff({ childName, setChildName, pin, setPin, audienceMode, setAudienceMode, ready, libraryUnlocked, onStart, onOpenLibrary }: { childName: string; setChildName: (value: string) => void; pin: string; setPin: (value: string) => void; audienceMode: AudienceMode; setAudienceMode: (value: AudienceMode) => void; ready: boolean; libraryUnlocked: boolean; onStart: () => void; onOpenLibrary: () => void }) {
   return (
     <main className="primer-handoff">
       <iframe className="handoff-atlas-preview" src="/brain-primer/index.html" title="Brain atlas preview" tabIndex={-1} aria-hidden />
@@ -71,6 +92,7 @@ function PrimerHandoff({ childName, setChildName, pin, setPin, audienceMode, set
         <label>Child’s nickname<input value={childName} onChange={(event) => setChildName(event.target.value)} maxLength={28} /></label>
         <label>4-digit parent PIN<input type="password" inputMode="numeric" value={pin} onChange={(event) => setPin(event.target.value.replace(/\D/g, "").slice(0, 4))} /></label>
         <button className="primer-main-button" onClick={onStart} disabled={!ready}>Help Pulse <ArrowRight size={18} /></button>
+        {libraryUnlocked && <button className="returning-library-button" onClick={onOpenLibrary}><BookOpen size={16} /> Open my biology library</button>}
         <div className="primer-privacy"><ShieldCheck size={15} /> No ads, public identity, or always-on microphone.</div>
       </section>
     </main>

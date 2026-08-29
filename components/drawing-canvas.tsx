@@ -23,7 +23,7 @@ export function DrawingCanvas({ onEvidence, backgroundDataUrl }: { onEvidence: (
   const lastEvidence = useRef("");
   const initialData = useMemo(
     () => ({
-      appState: { viewBackgroundColor: "#fffaf0", currentItemStrokeColor: "#173d3e" },
+      appState: { viewBackgroundColor: "transparent", currentItemStrokeColor: "#173d3e", zenModeEnabled: true },
       scrollToContent: true,
     }),
     []

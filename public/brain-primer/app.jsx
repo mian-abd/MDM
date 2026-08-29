@@ -112,6 +112,36 @@ function PencilLayer({ onReveal }) {
 }
 const pencilBtn = on => ({border:'none',borderRadius:11,padding:'9px 11px',fontFamily:'var(--font)',fontSize:12,fontWeight:800,cursor:'pointer',background:on?'var(--accent)':'transparent',color:on?'#fff':'var(--ink-soft)'});
 
+let atelierNarrationAudio=null, atelierNarrationUrl=null, atelierNarrationRequest=null;
+function stopAtelierNarration(){
+  if(atelierNarrationRequest){atelierNarrationRequest.abort();atelierNarrationRequest=null;}
+  if(atelierNarrationAudio){atelierNarrationAudio.pause();atelierNarrationAudio=null;}
+  if(atelierNarrationUrl){URL.revokeObjectURL(atelierNarrationUrl);atelierNarrationUrl=null;}
+  if('speechSynthesis' in window)speechSynthesis.cancel();
+}
+function browserAtelierNarration(text,onEnd){
+  if(!('speechSynthesis' in window)){if(onEnd)onEnd();return;}
+  const voices=speechSynthesis.getVoices();
+  const warm=voices.find(v=>/samantha|ava|karen|moira|serena|female|natural/i.test(v.name)&&/^en/i.test(v.lang))||voices.find(v=>/^en/i.test(v.lang));
+  const utterance=new SpeechSynthesisUtterance(text);if(warm)utterance.voice=warm;utterance.rate=.9;utterance.pitch=1.04;utterance.onend=()=>{if(onEnd)onEnd();};speechSynthesis.speak(utterance);
+}
+async function playAtelierNarration(text,onEnd){
+  stopAtelierNarration();atelierNarrationRequest=new AbortController();
+  try{
+    const audienceMode=new URLSearchParams(location.search).get('audience')==='adult_demo'?'adult_demo':'child_safe';
+    const response=await fetch('/api/speech/speak',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({text,audienceMode}),signal:atelierNarrationRequest.signal});
+    atelierNarrationRequest=null;
+    if(!response.ok){browserAtelierNarration(text,onEnd);return;}
+    atelierNarrationUrl=URL.createObjectURL(await response.blob());atelierNarrationAudio=new Audio(atelierNarrationUrl);
+    atelierNarrationAudio.onended=()=>{if(atelierNarrationUrl)URL.revokeObjectURL(atelierNarrationUrl);atelierNarrationUrl=null;atelierNarrationAudio=null;if(onEnd)onEnd();};
+    atelierNarrationAudio.onerror=()=>{stopAtelierNarration();browserAtelierNarration(text,onEnd);};
+    await atelierNarrationAudio.play();
+  }catch(error){
+    if(error&&error.name==='AbortError')return;
+    atelierNarrationRequest=null;browserAtelierNarration(text,onEnd);
+  }
+}
+
 function BrainBuddy({ selected, onReveal }) {
   const [open,setOpen]=React.useState(false), [voice,setVoice]=React.useState(true), [text,setText]=React.useState('');
   const [listening,setListening]=React.useState(false), [voiceStatus,setVoiceStatus]=React.useState('');
@@ -128,13 +158,7 @@ function BrainBuddy({ selected, onReveal }) {
   };
   const speak = async r => {
     if (!voice) return;
-    // Free, on-device voice: choose the warmest English voice exposed by the
-    // child’s iPad/browser and slow it slightly so it sounds like a patient guide.
-    if ('speechSynthesis' in window) {
-      const voices=speechSynthesis.getVoices();
-      const warm=voices.find(v=>/samantha|ava|karen|moira|serena|female|natural/i.test(v.name) && /^en/i.test(v.lang)) || voices.find(v=>/^en/i.test(v.lang));
-      speechSynthesis.cancel(); const u=new SpeechSynthesisUtterance(r); if(warm) u.voice=warm; u.rate=.87; u.pitch=1.08; u.volume=1; speechSynthesis.speak(u);
-    }
+    await playAtelierNarration(r);
   };
   const send = q => { q=(q||text).trim(); if(!q)return; const r=answer(q); setMessages(m=>[...m,{from:'kid',text:q},{from:'buddy',text:r}]); setText(''); speak(r); };
   const talk = () => {
@@ -203,8 +227,8 @@ const NoriLesson = React.forwardRef(function NoriLesson({ onView, onState }, ref
   ];
   const [open,setOpen]=React.useState(false),[playing,setPlaying]=React.useState(false),[step,setStep]=React.useState(0),[paused,setPaused]=React.useState(false),[quiz,setQuiz]=React.useState(false),[result,setResult]=React.useState(''); const interrupted=React.useRef(false);
   React.useEffect(()=>{ if(onState)onState(open && playing && !quiz ? {title:steps[step].title,say:steps[step].bubble,spot:steps[step].spot,playing:true} : null); },[open,playing,quiz,step]);
-  const stop=()=>{interrupted.current=true;if('speechSynthesis'in window)speechSynthesis.cancel();setPlaying(false);setPaused(true);};
-  const speak=i=>{const s=steps[i];onView(s.view);if(!('speechSynthesis'in window)){setPlaying(false);return;} speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(s.say);u.rate=.86;u.pitch=1.08;u.onend=()=>{if(interrupted.current){setPlaying(false);return;}if(i<steps.length-1){setStep(i+1);speak(i+1);}else{setPlaying(false);setQuiz(true);}};setPlaying(true);speechSynthesis.speak(u);};
+  const stop=()=>{interrupted.current=true;stopAtelierNarration();setPlaying(false);setPaused(true);};
+  const speak=i=>{const s=steps[i];onView(s.view);setPlaying(true);playAtelierNarration(s.say,()=>{if(interrupted.current){setPlaying(false);return;}if(i<steps.length-1){setStep(i+1);speak(i+1);}else{setPlaying(false);setQuiz(true);}});};
   const start=()=>{interrupted.current=false;setPaused(false);setQuiz(false);setResult('');setStep(0);speak(0);};
   React.useImperativeHandle(ref,()=>({start}),[]);
   const answer=ok=>{setResult(ok?'That’s right! The hippocampus is a wonderful memory helper. I’m proud of your curiosity.':'That was a brave guess. The hippocampus helps with new memories. Let’s keep learning together.');};

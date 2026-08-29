@@ -26,6 +26,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { BrainLab, type BrainRegion } from "@/components/brain-lab";
 import { DrawingCanvas } from "@/components/drawing-canvas";
 import { VoiceControl } from "@/components/voice-control";
+import { playNarration } from "@/lib/client/speech";
 import { lostBrainSignalQuest } from "@/lib/content/lost-brain-signal";
 import type { LearnerSkillState } from "@/lib/content/types";
 import { demoSkillState } from "@/lib/learning/bkt";
@@ -60,28 +61,6 @@ const defaultEvidence: Evidence[] = [
   { id: "goal", title: "Mission question", detail: "How does information travel through a connected system?", tone: "gold" },
 ];
 
-function browserSpeak(text: string) {
-  if (!("speechSynthesis" in window)) return;
-  window.speechSynthesis.cancel();
-  const utterance = new SpeechSynthesisUtterance(text);
-  utterance.rate = 0.94;
-  utterance.pitch = 1.02;
-  window.speechSynthesis.speak(utterance);
-}
-
-async function speak(text: string) {
-  try {
-    const response = await fetch("/api/speech/speak", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ text }) });
-    if (!response.ok) return browserSpeak(text);
-    const url = URL.createObjectURL(await response.blob());
-    const audio = new Audio(url);
-    audio.addEventListener("ended", () => URL.revokeObjectURL(url), { once: true });
-    await audio.play();
-  } catch {
-    browserSpeak(text);
-  }
-}
-
 export function LivingAtelier() {
   const [handoffComplete, setHandoffComplete] = useState(false);
   const [childName, setChildName] = useState("Explorer");
@@ -111,7 +90,7 @@ export function LivingAtelier() {
     phaseRef.current = phase;
     tutorRequestRef.current += 1;
     setCaption(tutorCopy[phase]);
-    if (audioOn) void speak(tutorCopy[phase]);
+    if (audioOn) void playNarration(tutorCopy[phase]);
   }, [phase, audioOn]);
 
   const currentStep = lostBrainSignalQuest.steps.find((step) => step.phase === phase) ?? lostBrainSignalQuest.steps[0];
@@ -370,7 +349,7 @@ export function LivingAtelier() {
           onResetTransfer={resetTransfer}
           onComplete={completeQuest}
           onTranscript={handleTranscript}
-          onReplay={() => void speak(caption)}
+          onReplay={() => void playNarration(caption)}
           onShowParent={() => openAdultView("parent")}
         />
       ) : view === "parent" ? (

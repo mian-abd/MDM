@@ -4,6 +4,8 @@ import { ArrowRight, BookOpen, Brain, Check, CircleHelp, FlaskConical, HeartPuls
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { DrawingCanvas } from "@/components/drawing-canvas";
 import { VoiceControl } from "@/components/voice-control";
+import type { BiologyStoryId } from "@/components/biology-discovery-hub";
+import { playNarration } from "@/lib/client/speech";
 
 type Phase = "hook" | "elicit" | "diagnose" | "scaffold" | "transfer" | "reflect" | "complete";
 type Action = "begin" | "submit_model" | "confirm_direction" | "complete_test" | "submit_transfer" | "complete_reflection";
@@ -29,6 +31,8 @@ export function LostSignalQuest({
   sessionId,
   initialRevision,
   onExit,
+  onUnlock,
+  onOpenLibrary,
 }: {
   childName: string;
   parentPin: string;
@@ -36,6 +40,8 @@ export function LostSignalQuest({
   sessionId: string | null;
   initialRevision: number;
   onExit: () => void;
+  onUnlock: () => void;
+  onOpenLibrary: (story?: BiologyStoryId) => void;
 }) {
   const [phase, setPhase] = useState<Phase>("hook");
   const [revision, setRevision] = useState(initialRevision);
@@ -56,7 +62,6 @@ export function LostSignalQuest({
   const [parentGateOpen, setParentGateOpen] = useState(false);
   const [parentPinAttempt, setParentPinAttempt] = useState("");
   const [parentPinError, setParentPinError] = useState(false);
-  const [atlasOpen, setAtlasOpen] = useState(false);
   const iframeRef = useRef<HTMLIFrameElement>(null);
   const nonce = useMemo(() => crypto.randomUUID(), []);
   const effectiveSessionId = sessionId ?? `offline-${nonce}`;
@@ -87,6 +92,10 @@ export function LostSignalQuest({
     if (phase === "scaffold" && bridgeReady) postPrimer("primer.set_layers", { layers: { cortex: { visible: true, opacity: 0.16 }, tracts: { visible: true, opacity: 1 }, diencephalon: { visible: true, opacity: 1 } } });
   }, [bridgeReady, phase, postPrimer]);
 
+  useEffect(() => {
+    if (phase === "complete") onUnlock();
+  }, [onUnlock, phase]);
+
   async function advance(action: Action, value?: string, modality: "voice" | "text" | "choice" | "drawing" | "model" = "choice") {
     if (busy || phase === "complete") return;
     setBusy(true);
@@ -116,7 +125,9 @@ export function LostSignalQuest({
       if (response.status === 409 && result.currentStepId) {
         setPhase(result.currentStepId); setRevision(result.serverRevision ?? revision); setNoriText(FALLBACK_COPY[result.currentStepId]);
       } else if (response.ok && result.currentStepId) {
-        setPhase(result.currentStepId); setRevision(result.serverRevision ?? revision + 1); setNoriText(result.move?.childFacingText ?? FALLBACK_COPY[result.currentStepId]);
+        const nextStep = result.currentStepId;
+        const fixedInteraction = nextStep !== "scaffold";
+        setPhase(nextStep); setRevision(result.serverRevision ?? revision + 1); setNoriText(fixedInteraction ? FALLBACK_COPY[nextStep] : result.move?.childFacingText ?? FALLBACK_COPY[nextStep]);
       } else {
         setPhase(localNext); setRevision((item) => item + 1); setNoriText(FALLBACK_COPY[localNext]);
       }
@@ -162,11 +173,7 @@ export function LostSignalQuest({
     setNoriText(hints[next - 1]);
   };
 
-  const replayNori = () => {
-    if (!("speechSynthesis" in window) || !("SpeechSynthesisUtterance" in window)) return;
-    window.speechSynthesis.cancel();
-    window.speechSynthesis.speak(new SpeechSynthesisUtterance(noriText));
-  };
+  const replayNori = () => void playNarration(noriText, audienceMode);
 
   const openParentSummary = () => {
     if (parentPinAttempt !== parentPin) {
@@ -178,10 +185,6 @@ export function LostSignalQuest({
     setParentGateOpen(false);
     setParentOpen(true);
   };
-
-  if (atlasOpen) {
-    return <main className="quest-shell atlas-unlocked"><iframe className="brain-primer-frame" src="/brain-primer/index.html" title="Unlocked Brain Atlas" allow="fullscreen; xr-spatial-tracking" /><button className="quest-back" onClick={() => setAtlasOpen(false)}><X size={16} /> Back to discoveries</button></main>;
-  }
 
   return (
     <main className="quest-shell" data-phase={phase}>
@@ -196,6 +199,7 @@ export function LostSignalQuest({
         <div className="quest-model-panel" aria-label="Interactive brain model">
           {!bridgeFailed ? <iframe ref={iframeRef} className="quest-primer-frame" src="/brain-primer/index.html?embed=quest" title="Brain signal model" onLoad={initializePrimer} allow="fullscreen; xr-spatial-tracking" /> : <AccessibleBrainFallback />}
           {!bridgeReady && !bridgeFailed && <div className="model-loading"><Brain size={28} /><span>Waking the brain model…</span><button onClick={() => setBridgeFailed(true)}>Use the 2D model</button></div>}
+          <button className="model-alternative" onClick={() => { setBridgeFailed((failed) => !failed); setBridgeReady(false); }}>{bridgeFailed ? "Try the 3D model" : "Use the labeled 2D model"}</button>
           {phase === "hook" && <div className="rotation-coach"><Rotate3D size={18} /><span>Drag gently to turn the brain</span></div>}
         </div>
 
@@ -210,25 +214,25 @@ export function LostSignalQuest({
           {phase === "hook" && <button className="quest-primary" onClick={() => void advance("begin")}>Show my idea <ArrowRight size={17} /></button>}
           {phase === "elicit" && <>
             <textarea value={explanation} onChange={(event) => setExplanation(event.target.value)} placeholder="Or explain your route in words…" aria-label="Explain your route in words" />
-            <div className="story-actions"><VoiceControl onTranscript={setExplanation} /><button className="quest-primary" onClick={() => void advance("submit_model", undefined, canvasEvidence.objectCount ? "drawing" : "text")} disabled={canvasEvidence.objectCount === 0 && explanation.trim().length < 2}>I’ve shown my idea <ArrowRight size={17} /></button></div>
+            <div className="story-actions"><VoiceControl onTranscript={setExplanation} /><button className="quiet-action" onClick={() => setExplanation("I’m not sure yet. I want to test it.")}><CircleHelp size={16} /> I’m not sure</button><button className="quest-primary" onClick={() => void advance("submit_model", undefined, canvasEvidence.objectCount ? "drawing" : "text")} disabled={canvasEvidence.objectCount === 0 && explanation.trim().length < 2}>I’ve shown my idea <ArrowRight size={17} /></button></div>
           </>}
-          {phase === "diagnose" && <div className="choice-stack"><button onClick={() => { setDirection("sensor"); void advance("confirm_direction", "sensor"); }} className={direction === "sensor" ? "selected" : ""}>The skin sensor starts it</button><button onClick={() => { setDirection("brain"); void advance("confirm_direction", "brain"); }} className={direction === "brain" ? "selected" : ""}>The brain starts it</button></div>}
+          {phase === "diagnose" && <div className="choice-stack"><button onClick={() => { setDirection("sensor"); void advance("confirm_direction", "sensor"); }} className={direction === "sensor" ? "selected" : ""}>The skin sensor starts it</button><button onClick={() => { setDirection("brain"); void advance("confirm_direction", "brain"); }} className={direction === "brain" ? "selected" : ""}>The brain starts it</button><button className="unsure-choice" onClick={() => setNoriText("That’s okay. Imagine touching something warm: which part touches it first—the skin or the brain?")}><CircleHelp size={15} /> I’m not sure</button></div>}
           {phase === "scaffold" && <div className="story-actions"><button className="quiet-action" onClick={requestHint}><Lightbulb size={16} /> {hintLevel ? "Another clue" : "I need a clue"}</button><button className="quest-primary" onClick={playSignal}>Play the signal <Sparkles size={17} /></button></div>}
-          {phase === "transfer" && <div className="transfer-task"><div className="rover-line"><span>🛞 Wheel sensor</span><ArrowRight size={15} /><span>?</span><ArrowRight size={15} /><span>🤖 Motor</span></div><div className="choice-stack compact">{["Wire", "Rock", "Fuel"].map((choice) => <button key={choice} className={roverChoice === choice ? "selected" : ""} onClick={() => setRoverChoice(choice)}>{choice}</button>)}</div><button className="quest-primary" disabled={!roverChoice} onClick={() => void checkTransfer()}>Check my rover <ArrowRight size={17} /></button></div>}
-          {phase === "reflect" && <><textarea value={reflection} onChange={(event) => setReflection(event.target.value)} placeholder="I used to think… Now I think… because…" aria-label="Reflection" /><button className="quest-primary" disabled={reflection.trim().length < 4} onClick={() => void advance("complete_reflection", reflection, "text")}>Restore Pulse <Sparkles size={17} /></button></>}
-          {phase === "complete" && <button className="quest-primary" onClick={() => setAtlasOpen(true)}>Explore the brain atlas <BookOpen size={17} /></button>}
+          {phase === "transfer" && <div className="transfer-task"><div className="rover-line"><span>🛞 Wheel sensor</span><ArrowRight size={15} /><span>?</span><ArrowRight size={15} /><span>🤖 Motor</span></div><div className="choice-stack compact">{["Wire", "Rock", "Fuel"].map((choice) => <button key={choice} className={roverChoice === choice ? "selected" : ""} onClick={() => setRoverChoice(choice)}>{choice}</button>)}</div><button className="quiet-action" onClick={() => setNoriText("Look for the part that carries a message between the sensor and the motor. It is not the thing being noticed.")}><CircleHelp size={16} /> I’m not sure</button><button className="quest-primary" disabled={!roverChoice} onClick={() => void checkTransfer()}>Check my rover <ArrowRight size={17} /></button></div>}
+          {phase === "reflect" && <><textarea value={reflection} onChange={(event) => setReflection(event.target.value)} placeholder="I used to think… Now I think… because…" aria-label="Reflection" /><button className="quiet-action" onClick={() => setReflection("I changed my idea when I noticed that…")}><CircleHelp size={16} /> Give me a sentence starter</button><button className="quest-primary" disabled={reflection.trim().length < 4} onClick={() => void advance("complete_reflection", reflection, "text")}>Restore Pulse <Sparkles size={17} /></button></>}
+          {phase === "complete" && <button className="quest-primary" onClick={() => onOpenLibrary()}>Open my biology library <BookOpen size={17} /></button>}
           {busy && <small className="privacy-wait"><ShieldCheck size={12} /> The quest always has a no-AI fallback.</small>}
         </aside>
 
         {phase === "complete" && <div className="unlock-tray">
           <header><Check size={18} /><div><strong>Signal restored</strong><small>Two new biology doors appeared.</small></div></header>
-          <div className="unlock-grid"><article><HeartPulse size={22} /><small>Concept preview</small><h3>Oxygen Relay</h3><p>Follow oxygen from lungs to heart to body.</p></article><article><Sparkles size={22} /><small>Concept preview</small><h3>Fuel Journey</h3><p>See how intestine, liver, and pancreas work together.</p></article></div>
+          <div className="unlock-grid"><button onClick={() => onOpenLibrary("oxygen")}><HeartPulse size={22} /><small>Interactive preview</small><h3>Oxygen Relay</h3><p>Follow oxygen from lungs to heart to body.</p><span>Open story <ArrowRight size={13} /></span></button><button onClick={() => onOpenLibrary("fuel")}><Sparkles size={22} /><small>Interactive preview</small><h3>Fuel Journey</h3><p>See how intestine, liver, and pancreas work together.</p><span>Open story <ArrowRight size={13} /></span></button></div>
         </div>}
       </section>
 
       <footer className="quest-accessibility"><button onClick={replayNori}><Volume2 size={15} /> Replay</button><span><Mic size={13} /> Voice listens only after a tap</span><span><ShieldCheck size={13} /> {audienceMode === "child_safe" ? "Runloop open models only" : "Adult demo routing"}</span></footer>
       {parentGateOpen && <div className="parent-overlay" role="dialog" aria-modal="true" aria-labelledby="parent-gate-title" onMouseDown={(event) => { if (event.target === event.currentTarget) setParentGateOpen(false); }}><section className="parent-pin-gate"><header><div><small>Grown-ups only</small><h2 id="parent-gate-title">Open the parent summary</h2></div><button aria-label="Close parent access" onClick={() => setParentGateOpen(false)}><X size={18} /></button></header><p>Enter the parent PIN chosen at the start of this session.</p><label htmlFor="parent-pin-attempt">Parent PIN</label><input id="parent-pin-attempt" inputMode="numeric" autoFocus value={parentPinAttempt} onChange={(event) => { setParentPinAttempt(event.target.value); setParentPinError(false); }} onKeyDown={(event) => { if (event.key === "Enter") openParentSummary(); }} aria-invalid={parentPinError} aria-describedby={parentPinError ? "parent-pin-error" : undefined} />{parentPinError && <span id="parent-pin-error" className="parent-pin-error" role="alert">That PIN did not match. Try again.</span>}<div className="parent-pin-actions"><button className="quiet-action" onClick={() => setParentGateOpen(false)}>Cancel</button><button className="quest-primary" onClick={openParentSummary} disabled={!parentPinAttempt}>Open summary <ArrowRight size={16} /></button></div></section></div>}
-      {parentOpen && <EvidenceSummary childName={childName} completed={phase === "complete"} hintLevel={hintLevel} revised={reflection.trim().length > 0} onClose={() => setParentOpen(false)} />}
+      {parentOpen && <EvidenceSummary childName={childName} completed={phase === "complete"} initialModelCaptured={STEP_NUMBER[phase] >= STEP_NUMBER.diagnose} hintLevel={hintLevel} revised={reflection.trim().length > 0} onClose={() => setParentOpen(false)} />}
     </main>
   );
 }
@@ -237,6 +241,6 @@ function AccessibleBrainFallback() {
   return <div className="accessible-brain" role="img" aria-label="A simplified brain signal diagram showing a skin sensor, nerve pathway, processing center, and motor response"><div>✋<small>sensor</small></div><ArrowRight /><div>〰️<small>pathway</small></div><ArrowRight /><div>🧠<small>process</small></div><ArrowRight /><div>💪<small>respond</small></div></div>;
 }
 
-function EvidenceSummary({ childName, completed, hintLevel, revised, onClose }: { childName: string; completed: boolean; hintLevel: number; revised: boolean; onClose: () => void }) {
-  return <div className="parent-overlay"><section><header><div><small>Evidence, not engagement</small><h2>{childName}’s quest summary</h2></div><button onClick={onClose}><X size={18} /></button></header><div className="evidence-summary"><article><Check size={22} /><b>Initial model captured</b><p>A drawing or explanation was recorded before teaching.</p></article><article><RefreshCw size={22} /><b>{revised ? "Revision explained" : "Revision not yet demonstrated"}</b><p>Understanding is not inferred from time spent or clicks.</p></article><article><CircleHelp size={22} /><b>{hintLevel ? `Hint level ${hintLevel} used` : "No hint requested yet"}</b><p>Hints move from attention to explanation.</p></article><article><ShieldCheck size={22} /><b>{completed ? "Transfer attempted" : "Quest in progress"}</b><p>Mastery requires a different sender-pathway-receiver problem.</p></article></div><p className="parent-retention">Raw audio and unsaved drawing images are transient. The parent controls saved artifacts and deletion.</p></section></div>;
+function EvidenceSummary({ childName, completed, initialModelCaptured, hintLevel, revised, onClose }: { childName: string; completed: boolean; initialModelCaptured: boolean; hintLevel: number; revised: boolean; onClose: () => void }) {
+  return <div className="parent-overlay"><section><header><div><small>Evidence, not engagement</small><h2>{childName}’s quest summary</h2></div><button onClick={onClose}><X size={18} /></button></header><div className="evidence-summary"><article><Check size={22} /><b>{initialModelCaptured ? "Initial model captured" : "Initial model not submitted yet"}</b><p>{initialModelCaptured ? "A drawing or explanation was recorded before teaching." : "The quest has not yet collected a prediction."}</p></article><article><RefreshCw size={22} /><b>{revised ? "Revision explained" : "Revision not yet demonstrated"}</b><p>Understanding is not inferred from time spent or clicks.</p></article><article><CircleHelp size={22} /><b>{hintLevel ? `Hint level ${hintLevel} used` : "No hint requested yet"}</b><p>Hints move from attention to explanation.</p></article><article><ShieldCheck size={22} /><b>{completed ? "Transfer attempted" : "Quest in progress"}</b><p>Mastery requires a different sender-pathway-receiver problem.</p></article></div><p className="parent-retention">Raw audio and unsaved drawing images are transient. The parent controls saved artifacts and deletion.</p></section></div>;
 }

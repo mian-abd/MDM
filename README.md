@@ -32,7 +32,7 @@ pnpm install
 pnpm dev
 ```
 
-The entire quest is playable without provider credentials. Copy `.env.example` to your environment only for optional provider-backed tutoring, realtime voice, or Runloop execution.
+The entire quest is playable without provider credentials. Copy `.env.example` to your environment only for optional provider-backed tutoring, ElevenLabs narration, realtime voice, or Runloop execution. `ELEVENLABS_API_KEY` is server-only: configure it through the deployment secret store, never in browser code or a committed environment file. Adult Demo uses the selected Nori voice and falls back to Runloop Kokoro, then browser speech. Child-safe sessions never call ElevenLabs and stay on the Runloop/browser path.
 
 ```bash
 pnpm typecheck

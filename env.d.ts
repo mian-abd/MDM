@@ -29,5 +29,9 @@ declare namespace Cloudflare {
     RUNLOOP_HEALTH_TIMEOUT_MS?: string;
     OPENAI_FALLBACK_ENABLED?: string;
     ENABLE_REMOTE_FORGE?: string;
+    ELEVENLABS_API_KEY?: string;
+    ELEVENLABS_VOICE_ID?: string;
+    ELEVENLABS_MODEL_ID?: string;
+    ELEVENLABS_TIMEOUT_MS?: string;
   }
 }
