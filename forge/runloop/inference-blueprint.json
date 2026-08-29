@@ -1,0 +1,24 @@
+{
+  "name": "living-atelier-inference-cpu",
+  "base_blueprint_name": "runloop/universal-ubuntu-24.04-x86_64",
+  "dockerfile_source": "services/inference/Dockerfile",
+  "launch_parameters": {
+    "resource_size_request": "CUSTOM_SIZE",
+    "custom_cpu_cores": 8,
+    "custom_gb_memory": 32,
+    "custom_disk_size": 64,
+    "keep_alive_time_seconds": 28800
+  },
+  "entrypoint": "cd /opt/living-atelier/services/inference && ./serve.sh",
+  "required_secrets": ["ATELIER_GATEWAY_TOKEN"],
+  "tunnel": {
+    "auth_mode": "authenticated",
+    "http_keep_alive": true,
+    "wake_on_http": true
+  },
+  "metadata": {
+    "role": "live-inference",
+    "data_class": "transient-child-input",
+    "persistence": "none"
+  }
+}

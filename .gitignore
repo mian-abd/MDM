@@ -1,0 +1,11 @@
+.DS_Store
+node_modules/
+.next/
+dist/
+.wrangler/
+*.tsbuildinfo
+__pycache__/
+*.py[cod]
+.env
+.env.local
+site-package-*.tar.gz

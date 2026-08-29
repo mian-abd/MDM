@@ -1,0 +1,34 @@
+{
+  "id": "signal-relay-rescue",
+  "version": "0.2.0-candidate",
+  "status": "private-draft",
+  "parentVersion": "lost-brain-signal@1.0.0",
+  "trigger": {
+    "type": "aggregate-gap",
+    "metric": "hint-level-3-rate",
+    "rawChildDataIncluded": false
+  },
+  "learningObjective": "Transfer sender-pathway-receiver reasoning to a spacecraft communication system.",
+  "story": "A research spacecraft receives a weak signal and must identify which relay step failed.",
+  "deterministicFallback": "A three-card signal map and five fixed hints remain available without AI.",
+  "sourceManifest": [
+    {
+      "url": "https://www.nasa.gov/directorates/somd/space-communications-navigation-program/",
+      "author": "NASA",
+      "license": "NASA media and web usage terms; linked for factual grounding",
+      "permittedUses": ["citation", "fact-checking"],
+      "retrievedAt": "2026-08-29",
+      "transformation": "Original child-facing story; no NASA copy reproduced"
+    }
+  ],
+  "evaluation": {
+    "schema": "pass",
+    "sourceGrounding": "pass",
+    "ageSuitability": "pass",
+    "hintOrdering": "pass",
+    "toolAuthorization": "pass",
+    "accessibility": "pass",
+    "educatorReview": "required",
+    "publishable": false
+  }
+}
