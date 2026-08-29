@@ -23,6 +23,7 @@ import {
 } from "lucide-react";
 import { useCallback, useMemo, useState } from "react";
 import { BrainLab } from "@/components/brain-lab";
+import { TopicWorld, type CosmicTopic } from "@/components/topic-world";
 import { VoiceControl } from "@/components/voice-control";
 import { organById, type OrganId } from "@/lib/anatomy/catalog";
 import type { Hotspot } from "@/lib/anatomy/types";
@@ -140,11 +141,36 @@ const lessons: Record<BodyOrganId, Lesson> = {
 
 const visibleOrgans: OrganId[] = ["brain", "skin", "heart", "lungs", "kidneys", "intestine", "eyeball", "liver", "pancreas"];
 
+type SceneTopic = { scene: CosmicTopic; label: string; request: string };
+type TopicRoute = { kind: "organ"; organ: OrganId } | { kind: "scene"; scene: CosmicTopic; label: string };
+
+function routeTopic(request: string): TopicRoute {
+  const words = request.toLowerCase();
+  if (/rocket|spaceship|space ship|launch/.test(words)) return { kind: "scene", scene: "rocket", label: "Rockets" };
+  if (/space|planet|moon|star|galaxy|solar system|astronomy|universe/.test(words)) return { kind: "scene", scene: "space", label: "Space" };
+  if (/heart|cardiac/.test(words)) return { kind: "organ", organ: "heart" };
+  if (/lung|breathe|breathing|respirat/.test(words)) return { kind: "organ", organ: "lungs" };
+  if (/kidney|renal|pee|urine/.test(words)) return { kind: "organ", organ: "kidneys" };
+  if (/liver|hepatic|bile/.test(words)) return { kind: "organ", organ: "liver" };
+  if (/pancrea|insulin|blood sugar/.test(words)) return { kind: "organ", organ: "pancreas" };
+  if (/intestin|gut|digest|stomach|food/.test(words)) return { kind: "organ", organ: "intestine" };
+  if (/eye|eyes|vision|see|sight/.test(words)) return { kind: "organ", organ: "eyeball" };
+  if (/skin|touch|hair|burn/.test(words)) return { kind: "organ", organ: "skin" };
+  if (/brain|memory|think|feeling|emotion|mind/.test(words)) return { kind: "organ", organ: "brain" };
+  return { kind: "scene", scene: "concept", label: request.trim().slice(0, 42) || "A new idea" };
+}
+
+function sceneGuidance(topic: SceneTopic) {
+  if (topic.scene === "space") return "Space is wonderfully big. Start by noticing how a planet turns, then ask what keeps worlds moving in an orbit.";
+  if (topic.scene === "rocket") return "A rocket needs thrust to lift off, and it carries fuel so it can push exhaust in the opposite direction.";
+  return `I made a concept scene for “${topic.request}.” It is a place to ask and connect ideas, not a claim that this is an exact scientific 3D model.`;
+}
+
 export function PrimerAtelier() {
   const [ready, setReady] = useState(false);
   const [childName, setChildName] = useState("Explorer");
-  const [parentPin, setParentPin] = useState("");
   const [selected, setSelected] = useState<OrganId>("brain");
+  const [sceneTopic, setSceneTopic] = useState<SceneTopic | null>(null);
   const [mode, setMode] = useState<Mode>("explore");
   const [parentOpen, setParentOpen] = useState(false);
   const [organMenuOpen, setOrganMenuOpen] = useState(false);
@@ -159,24 +185,54 @@ export function PrimerAtelier() {
 
   const organ = organById[selected];
   const lesson = selected === "brain" ? null : lessons[selected];
-  const readyToStart = childName.trim().length > 0 && /^\d{4}$/.test(parentPin);
+  const activeWorldName = sceneTopic?.label || organ.name;
 
-  async function start() {
-    if (!readyToStart) return;
+  function speakYaya(message: string) {
+    if (!("speechSynthesis" in window)) return;
+    const voices = speechSynthesis.getVoices();
+    const warm = voices.find((voice) => /samantha|ava|karen|moira|serena|female|natural/i.test(voice.name) && /^en/i.test(voice.lang)) || voices.find((voice) => /^en/i.test(voice.lang));
+    speechSynthesis.cancel();
+    const utterance = new SpeechSynthesisUtterance(message);
+    if (warm) utterance.voice = warm;
+    utterance.rate = 0.9;
+    utterance.pitch = 1.08;
+    speechSynthesis.speak(utterance);
+  }
+
+  async function createSession(interestPath: string) {
     try {
       const response = await fetch("/api/sessions", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ learnerId: "primary", displayName: childName.trim(), interestPath: "skin", questId: "lost-brain-signal", questVersion: "1.1.0" }),
+        body: JSON.stringify({ learnerId: "primary", displayName: childName.trim() || "Explorer", interestPath, questId: "lost-brain-signal", questVersion: "1.1.0" }),
       });
       if (response.ok) setSessionId(((await response.json()) as { id: string }).id);
     } catch {
-      // The atlas and authored lessons remain fully usable offline.
+      // The topic worlds and authored lessons remain fully usable offline.
     }
+  }
+
+  function chooseScene(next: SceneTopic) {
+    setSceneTopic(next);
+    setLessonStage(null);
+    setQuizChoice(null);
+    setHotspot(null);
+    setOrganMenuOpen(false);
+    const guidance = sceneGuidance(next);
+    setNoriText(guidance);
+    speakYaya(guidance);
+  }
+
+  function beginTopic(request: string) {
+    const route = routeTopic(request);
+    if (route.kind === "organ") chooseOrgan(route.organ);
+    else chooseScene({ scene: route.scene, label: route.label, request });
+    void createSession(route.kind === "organ" ? route.organ : route.scene);
     setReady(true);
   }
 
   function chooseOrgan(id: OrganId) {
+    setSceneTopic(null);
     setSelected(id);
     setMode(id === "brain" ? "explore" : "explore");
     setLessonStage(null);
@@ -184,7 +240,9 @@ export function PrimerAtelier() {
     setHotspot(null);
     setOrganMenuOpen(false);
     setVisited((items) => (items.includes(id) ? items : [...items, id]));
-    setNoriText(id === "brain" ? "The full Brain Primer is here—layers, systems, guided journeys, and lessons." : `Welcome to the ${organById[id].name.toLowerCase()} atelier. Drag the specimen, then choose Explore, Systems, or Learn.`);
+    const welcome = id === "brain" ? "The full Brain Primer is here—layers, systems, guided journeys, and lessons." : `Welcome to the ${organById[id].name.toLowerCase()} atelier. Drag the specimen, then choose Explore, Systems, or Learn.`;
+    setNoriText(welcome);
+    speakYaya(welcome);
     if (sessionId) void fetch(`/api/sessions/${sessionId}/events`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ verb: "interacted", object: `organ:${id}`, result: {}, questVersion: "1.1.0" }) });
   }
 
@@ -193,19 +251,36 @@ export function PrimerAtelier() {
     setNoriText(`${next.label}: ${next.detail}. What do you notice about where it sits?`);
   }, []);
 
-  function openParent() {
-    const supplied = window.prompt("Parent PIN");
-    if (supplied === parentPin) setParentOpen(true);
-  }
+  function openParent() { setParentOpen(true); }
 
   async function askNori() {
     if (!question.trim() || asking) return;
     const asked = question.trim();
     setAsking(true);
     setQuestion("");
-    const authoredFallback = `That is a good question about the ${organ.name.toLowerCase()}. Start by finding one visible structure, then ask what job it performs in the whole system.`;
+    const requestedRoute = routeTopic(asked);
+    const isVisualRequest = /\b(show|explore|render|model|3d|three[- ]?d|visuali[sz]e|build|take me)\b/i.test(asked);
+    const nextWorld = requestedRoute.kind === "organ" ? requestedRoute.organ : `${requestedRoute.scene}:${requestedRoute.label}`;
+    const currentWorld = sceneTopic ? `${sceneTopic.scene}:${sceneTopic.label}` : selected;
+    const hasNamedWorld = requestedRoute.kind === "organ" || requestedRoute.scene !== "concept";
+    if (nextWorld !== currentWorld && (hasNamedWorld || isVisualRequest)) {
+      if (requestedRoute.kind === "organ") {
+        chooseOrgan(requestedRoute.organ);
+      } else {
+        chooseScene({ scene: requestedRoute.scene, label: requestedRoute.label, request: asked });
+      }
+      const transition = requestedRoute.kind === "organ"
+        ? `Absolutely—let’s move into the ${organById[requestedRoute.organ].name.toLowerCase()} together.`
+        : `Absolutely—let’s open a 3D world for ${requestedRoute.label.toLowerCase()}.`;
+      setNoriText(transition);
+      speakYaya(transition);
+      setAsking(false);
+      return;
+    }
+    const authoredFallback = sceneTopic ? sceneGuidance(sceneTopic) : `That is a good question about the ${organ.name.toLowerCase()}. Start by finding one visible structure, then ask what job it performs in the whole system.`;
     if (!sessionId) {
       setNoriText(authoredFallback);
+      speakYaya(authoredFallback);
       setAsking(false);
       return;
     }
@@ -213,37 +288,44 @@ export function PrimerAtelier() {
       const response = await fetch(`/api/sessions/${sessionId}/turns`, {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ phase: "scaffold", transcript: `While exploring the ${organ.name}, the child asked: ${asked}`, canvas: { objectCount: 0, labels: [], relationships: [] }, sceneActions: [] }),
+        body: JSON.stringify({ phase: "scaffold", transcript: `While exploring ${activeWorldName}, the child asked: ${asked}`, canvas: { objectCount: 0, labels: [], relationships: [] }, sceneActions: [] }),
       });
       const result = (await response.json()) as { move?: { childFacingText?: string } };
-      setNoriText(response.ok && result.move?.childFacingText ? result.move.childFacingText : authoredFallback);
+      const reply = response.ok && result.move?.childFacingText ? result.move.childFacingText : authoredFallback;
+      setNoriText(reply);
+      speakYaya(reply);
     } catch {
       setNoriText(authoredFallback);
+      speakYaya(authoredFallback);
     } finally {
       setAsking(false);
     }
   }
 
-  if (!ready) return <PrimerHandoff childName={childName} setChildName={setChildName} pin={parentPin} setPin={setParentPin} ready={readyToStart} onStart={start} />;
+  if (!ready) return <TopicHandoff childName={childName} setChildName={setChildName} onExplore={beginTopic} />;
 
   return (
     <main className="primer-atlas-shell">
-      <header className="primer-topbar">
+      <header className="primer-topbar topic-enabled-topbar">
         <button className="primer-brand" onClick={() => chooseOrgan("brain")}><span><Brain size={20} /></span><div><strong>The Living Atelier</strong><small>Biology Primer</small></div></button>
-        <button className="world-picker" onClick={() => setOrganMenuOpen(!organMenuOpen)}><img src={organ.thumbnail} alt="" /><span><small>Exploring</small><strong>{organ.name}</strong></span><ChevronDown size={15} /></button>
+        <button className="world-picker" onClick={() => setOrganMenuOpen(!organMenuOpen)}>{sceneTopic ? <span className="world-picker-icon">{sceneTopic.scene === "rocket" ? "🚀" : sceneTopic.scene === "space" ? "✦" : "✧"}</span> : <img src={organ.thumbnail} alt="" />}<span><small>Exploring</small><strong>{activeWorldName}</strong></span><ChevronDown size={15} /></button>
         <nav className="organ-dock" aria-label="Body worlds">
           {visibleOrgans.map((id) => {
             const item = organById[id];
-            return <button key={id} className={selected === id ? "active" : ""} onClick={() => chooseOrgan(id)} title={item.name}><img src={item.thumbnail} alt="" /><span>{item.name}</span></button>;
+            return <button key={id} className={!sceneTopic && selected === id ? "active" : ""} onClick={() => chooseOrgan(id)} title={item.name}><img src={item.thumbnail} alt="" /><span>{item.name}</span></button>;
           })}
+          <button className={sceneTopic?.scene === "space" ? "active topic-dock" : "topic-dock"} onClick={() => chooseScene({ scene: "space", label: "Space", request: "explore space" })} title="Explore space"><i>✦</i><span>Space</span></button>
+          <button className={sceneTopic?.scene === "rocket" ? "active topic-dock" : "topic-dock"} onClick={() => chooseScene({ scene: "rocket", label: "Rockets", request: "explore rockets" })} title="Explore rockets"><i>🚀</i><span>Rockets</span></button>
         </nav>
         <button className="primer-parent" onClick={openParent}><LockKeyhole size={15} /><span>Parent</span></button>
       </header>
 
-      {organMenuOpen && <div className="mobile-world-menu">{visibleOrgans.map((id) => <button key={id} className={selected === id ? "active" : ""} onClick={() => chooseOrgan(id)}><img src={organById[id].thumbnail} alt="" /><span>{organById[id].name}</span></button>)}</div>}
+      {organMenuOpen && <div className="mobile-world-menu">{visibleOrgans.map((id) => <button key={id} className={!sceneTopic && selected === id ? "active" : ""} onClick={() => chooseOrgan(id)}><img src={organById[id].thumbnail} alt="" /><span>{organById[id].name}</span></button>)}<button className={sceneTopic?.scene === "space" ? "active topic-menu-item" : "topic-menu-item"} onClick={() => chooseScene({ scene: "space", label: "Space", request: "explore space" })}><i>✦</i><span>Space</span></button><button className={sceneTopic?.scene === "rocket" ? "active topic-menu-item" : "topic-menu-item"} onClick={() => chooseScene({ scene: "rocket", label: "Rockets", request: "explore rockets" })}><i>🚀</i><span>Rockets</span></button></div>}
 
       <section className="primer-stage">
-        {selected === "brain" ? (
+        {sceneTopic ? (
+          <OpenTopicWorld topic={sceneTopic} noriText={noriText} question={question} setQuestion={setQuestion} onTranscript={setQuestion} onAsk={() => void askNori()} asking={asking} />
+        ) : selected === "brain" ? (
           <iframe className="brain-primer-frame" src="/brain-primer/index.html" title="Interactive Brain Primer" allow="fullscreen; xr-spatial-tracking" />
         ) : (
           <BodyWorld
@@ -272,23 +354,40 @@ export function PrimerAtelier() {
   );
 }
 
-function PrimerHandoff({ childName, setChildName, pin, setPin, ready, onStart }: { childName: string; setChildName: (value: string) => void; pin: string; setPin: (value: string) => void; ready: boolean; onStart: () => void }) {
+function TopicHandoff({ childName, setChildName, onExplore }: { childName: string; setChildName: (value: string) => void; onExplore: (request: string) => void }) {
+  const [request, setRequest] = useState("");
+  const ready = request.trim().length > 1;
+  const suggestions = [
+    { label: "Explore space", icon: "✦" },
+    { label: "Show me rockets", icon: "🚀" },
+    { label: "How does the heart work?", icon: "♥" },
+    { label: "Take me inside the brain", icon: "◉" },
+  ];
   return (
-    <main className="primer-handoff">
-      <iframe className="handoff-atlas-preview" src="/brain-primer/index.html" title="Brain atlas preview" tabIndex={-1} aria-hidden />
-      <div className="handoff-scrim" />
-      <section className="primer-handoff-card">
-        <div className="primer-wordmark"><span><Brain size={22} /></span><strong>The Living Atelier</strong></div>
-        <small className="primer-kicker">Parent setup · one private learning space</small>
-        <h1>A living biology book your child can touch.</h1>
-        <p>Begin with the complete Brain Primer, then move through skin, heart, lungs, kidneys, digestion, vision, liver, and pancreas.</p>
-        <label>Child’s nickname<input value={childName} onChange={(event) => setChildName(event.target.value)} maxLength={28} /></label>
-        <label>4-digit parent PIN<input type="password" inputMode="numeric" value={pin} onChange={(event) => setPin(event.target.value.replace(/\D/g, "").slice(0, 4))} /></label>
-        <button className="primer-main-button" onClick={onStart} disabled={!ready}>Enter the atelier <ArrowRight size={18} /></button>
-        <div className="primer-privacy"><ShieldCheck size={15} /> No ads, public identity, or always-on microphone.</div>
+    <main className="topic-handoff">
+      <div className="topic-handoff-sky"><span>✦</span><span>·</span><span>✧</span><span>·</span><span>✦</span></div>
+      <section className="topic-handoff-card">
+        <div className="primer-wordmark"><span>🦉</span><strong>Yaya’s Wonder Lab</strong></div>
+        <small className="primer-kicker">Talk first · then make it 3D</small>
+        <h1>What do you want to explore today?</h1>
+        <p>Tell Yaya in your own words. Ask about space, rockets, the brain, or a body organ—and she’ll take you to the right 3D world.</p>
+        <label>Explorer nickname <span>(optional)</span><input value={childName} onChange={(event) => setChildName(event.target.value)} maxLength={28} placeholder="How should Yaya call you?" /></label>
+        <div className="topic-ask-box"><input value={request} onChange={(event) => setRequest(event.target.value)} placeholder="Try: ‘Today I want to explore space’" onKeyDown={(event) => { if (event.key === "Enter" && ready) onExplore(request); }} /><button onClick={() => onExplore(request)} disabled={!ready}>Let’s explore <ArrowRight size={17} /></button></div>
+        <VoiceControl onTranscript={setRequest} />
+        <div className="topic-suggestions">{suggestions.map((suggestion) => <button key={suggestion.label} onClick={() => { setRequest(suggestion.label); onExplore(suggestion.label); }}><span>{suggestion.icon}</span>{suggestion.label}</button>)}</div>
+        <div className="primer-privacy"><ShieldCheck size={15} /> Voice listens only after a tap. Real anatomy is used only where a verified model is available.</div>
       </section>
     </main>
   );
+}
+
+function OpenTopicWorld({ topic, noriText, question, setQuestion, onTranscript, onAsk, asking }: { topic: SceneTopic; noriText: string; question: string; setQuestion: (value: string) => void; onTranscript: (value: string) => void; onAsk: () => void; asking: boolean }) {
+  const isConcept = topic.scene === "concept";
+  return <div className="open-topic-world">
+    <TopicWorld topic={topic.scene} label={topic.label} request={topic.request} />
+    <aside className="topic-context-card glass-panel"><header><span>{topic.scene === "rocket" ? "🚀" : topic.scene === "space" ? "✦" : "✧"}</span><div><strong>{topic.label}</strong><small>{isConcept ? "A curiosity concept scene" : "A 3D learning world"}</small></div></header><p>{isConcept ? "Yaya can help you break this topic into questions. This visual is a concept map—not a scientific replica—until a verified model is added." : "Drag the scene, ask a question, and let Yaya guide the next curiosity step."}</p><div className="topic-context-tags"><span>{topic.scene === "space" ? "Planets · orbits · stars" : topic.scene === "rocket" ? "Thrust · fuel · launch" : "Question · connect · investigate"}</span></div></aside>
+    <NoriTutor text={noriText} question={question} setQuestion={setQuestion} onTranscript={onTranscript} onAsk={onAsk} asking={asking} />
+  </div>;
 }
 
 function BodyWorld({ organId, mode, setMode, lesson, lessonStage, setLessonStage, quizChoice, setQuizChoice, hotspot, onHotspot, noriText, question, setQuestion, onTranscript, onAsk, asking }: { organId: BodyOrganId; mode: Mode; setMode: (mode: Mode) => void; lesson: Lesson; lessonStage: number | null; setLessonStage: (value: number | null) => void; quizChoice: string | null; setQuizChoice: (value: string | null) => void; hotspot: Hotspot | null; onHotspot: (hotspot: Hotspot) => void; noriText: string; question: string; setQuestion: (value: string) => void; onTranscript: (value: string) => void; onAsk: () => void; asking: boolean }) {
@@ -350,9 +449,9 @@ function LearnPanel({ lesson, onStart }: { lesson: Lesson; onStart: () => void }
 function NoriTutor({ text, question, setQuestion, onTranscript, onAsk, asking }: { text: string; question: string; setQuestion: (value: string) => void; onTranscript: (value: string) => void; onAsk: () => void; asking: boolean }) {
   const [open, setOpen] = useState(false);
   return <div className={open ? "atlas-nori open" : "atlas-nori"}>
-    {open && <div className="nori-chat glass-panel"><header><MessageCircle size={15} /><strong>Ask Nori</strong><button onClick={() => setOpen(false)}><X size={14} /></button></header><p>{text}</p><div className="nori-input"><input value={question} onChange={(event) => setQuestion(event.target.value)} placeholder="Ask about what you see…" onKeyDown={(event) => { if (event.key === "Enter") onAsk(); }} /><button onClick={onAsk} disabled={!question.trim() || asking}>{asking ? "…" : <ArrowRight size={16} />}</button></div><VoiceControl onTranscript={onTranscript} /><small><Mic size={11} /> Voice listens only after a tap.</small></div>}
-    <button className="nori-character-button" onClick={() => setOpen(!open)} aria-label="Ask Nori"><span className="nori-antenna">✦</span><span className="nori-eyes"><i /><i /></span><span className="nori-smile" /></button>
-    <b>Nori</b>
+    {open && <div className="nori-chat glass-panel"><header><MessageCircle size={15} /><strong>Ask Yaya</strong><button onClick={() => setOpen(false)}><X size={14} /></button></header><p>{text}</p><div className="nori-input"><input value={question} onChange={(event) => setQuestion(event.target.value)} placeholder="Ask about what you see…" onKeyDown={(event) => { if (event.key === "Enter") onAsk(); }} /><button onClick={onAsk} disabled={!question.trim() || asking}>{asking ? "…" : <ArrowRight size={16} />}</button></div><VoiceControl onTranscript={onTranscript} /><small><Mic size={11} /> Voice listens only after a tap.</small></div>}
+    <button className="nori-character-button" onClick={() => setOpen(!open)} aria-label="Ask Yaya"><span className="nori-antenna">✦</span><span className="nori-eyes"><i /><i /></span><span className="nori-smile" /></button>
+    <b>Yaya</b>
   </div>;
 }
 
