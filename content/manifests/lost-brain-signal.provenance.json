@@ -1,0 +1,64 @@
+{
+  "questId": "lost-brain-signal",
+  "version": "1.1.0",
+  "contentHash": "sha256:556e079196390a96c57ac4f488f3151b61fb065f1e191cf04acc71be71885f2a",
+  "authorship": "Original quest content with owner-approved Anatomy render assets",
+  "assets": [
+    {
+      "id": "anatomy-exact-render-library",
+      "type": "glb-models-rendered-thumbnails-and-threejs-viewer",
+      "sourceUrl": "https://github.com/thebuggeddev/anatomy",
+      "sourceCommit": "8c0e6f321a47f895ae58ce098028b92774733ee9",
+      "author": "thebuggeddev/anatomy repository owner",
+      "license": "Direct owner permission; not represented as an open-source license",
+      "permissionRecord": "Project owner asserted explicit permission from the asset owner on 2026-08-29",
+      "permittedUses": ["Living Atelier hackathon prototype", "private Sites deployment"],
+      "retrievalDate": "2026-08-29",
+      "files": [
+        "brain.glb",
+        "eyeball.glb",
+        "heart.glb",
+        "intestine.glb",
+        "kidneys.glb",
+        "liver.glb",
+        "lungs.glb",
+        "pancreas.glb",
+        "skin.glb",
+        "anatomy rendered thumbnails",
+        "Draco decoder assets",
+        "Three.js viewer, loader, hotspot, and disposal modules"
+      ],
+      "modelSha256": {
+        "brain.glb": "2cd5e7178f1e5de707bb97c2c06f6c34fb5aaad28132445c0afcb4f0fd67c811",
+        "eyeball.glb": "584337a2efc7d3c03d7326ca930217c4f7e5eca0a32a8cec141c7388ecc8a1c7",
+        "heart.glb": "ef48b43442dbbe2819d6035f8bbf1391d2c3fefbe842863c9c7c1a22cc6cd748",
+        "intestine.glb": "d4423ba0c8f08ac7652396e2530482f874e4964a9c3f1b71440f0493048bea26",
+        "kidneys.glb": "e3e0a58372d794d68b181d1d453ff4362da972667c28711e153c5f34064cf165",
+        "liver.glb": "e4f11a9c0762eb9dc4309dcd0d5c3e3958ccacab915267da4e7775894b674990",
+        "lungs.glb": "81617c9fc2f2b7bf1e7d874b89614c89b09f2f68318e64997c68c948cfa9abdc",
+        "pancreas.glb": "e5213bf8ed66e8ed4eb2a9d1c7a6922fb926eac85de8c5979e780ca1abcaf1c3",
+        "skin.glb": "8183ffe3527b3f071c41c55e41ffaf673df8d02a1405e95e644ac5d89cd6f5f9"
+      },
+      "transformations": [
+        "Copied exact binary render assets without modification",
+        "Adapted TypeScript-only hotspot type import to the Living Atelier module structure",
+        "Wrapped the original viewer in the quest interface"
+      ],
+      "publicRelease": false
+    }
+  ],
+  "sources": [
+    {
+      "url": "https://www.ncbi.nlm.nih.gov/books/NBK279390/",
+      "author": "Institute for Quality and Efficiency in Health Care",
+      "license": "NCBI Bookshelf terms",
+      "permittedUses": ["citation", "fact-checking"],
+      "jurisdiction": "United States",
+      "retrievalDate": "2026-08-29",
+      "transformations": ["Original age-appropriate systems summary; no copied passage"],
+      "reviewer": "Educator review required before child study",
+      "attribution": "Background reading: NCBI Bookshelf"
+    }
+  ],
+  "excluded": []
+}

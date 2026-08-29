@@ -1,81 +1,110 @@
-# Organ Lab
+# The Living Atelier
 
-An interactive 3D brain atlas that changes over time. Pick an influence — Alzheimer's disease, chronic drinking, aerobic exercise, sleep loss, mindfulness, childhood poverty — and scrub a timeline to watch the cortex atrophy or thicken, sulci widen, ventricles enlarge, and inflammation rise, region by region.
+The Living Atelier is an ages 8–11, parent-led STEM research prototype. Its first complete quest, **Lost Brain Signal**, asks a child to predict, draw, explain, manipulate a 3D systems model, test evidence, transfer the idea to a rover, and reflect on what changed.
 
-## iPad / Apple Pencil dissection
+This implementation is intentionally honest about its boundaries: it is not medical advice, a diagnostic product, a personality profiler, or a teacher replacement. The AI may recommend one constrained tutoring move. Deterministic application code controls progression, hint order, tool authorization, safety fallbacks, and mastery updates.
 
-Tap **Pencil cut** to enter dissection mode. Draw one continuous scalpel line across the brain with Apple Pencil to set the cutting angle; drag again to change it. The viewer removes the side nearest you, exposing a coherent internal core: white matter, corpus callosum, paired thalami, hippocampi, and lateral ventricles. The **Cut depth** slider moves the live section through the specimen. One-finger drawing is supported as a fallback. The canvas disables browser touch gestures while cutting, so a Pencil stroke is reserved for the section plane rather than page scrolling.
+## Included Brain Explorer
 
-This is an educational visualization, not a diagnostic or surgical planning tool.
+The merged interactive brain companion is bundled at `public/brain-primer/` and is shown by the Atelier at `/brain-primer/index.html`. Its source history—including the Apple Pencil tools, Nori guide, Yaya family agreement, Brain Stars, and parent-approved reward flow—is preserved in this repository's merge history.
 
-Every effect is described in data, not code. Adding a new influence means adding one object to an array.
+## What is implemented
+
+- A responsive React/TypeScript learning workspace with quest rail, center canvas/3D lab, evidence notebook, and tutor panel.
+- A parent-to-child handoff with a local adult PIN and three story doorways—eye, skin, or memory—that alter the opening specimen and narration.
+- The Anatomy repository's exact nine GLB specimens and Three.js rendering pipeline, with its original lighting, camera, transitions, hotspot geometry, rotation, layers, and cross-section controls.
+- Excalidraw for arrows, shapes, labels, undo, and open scene semantics.
+- An XState quest machine that requires prediction → confirmation → scaffolding → transfer → reflection.
+- Push-to-talk browser speech with captions and a complete typed path.
+- Five-level hint ladders and deterministic offline fallbacks.
+- Bayesian Knowledge Tracing with explicit slip, guess, learning, forgetting, uncertainty, and review date.
+- A parent dashboard showing evidence, uncertainty, retention promises, export, and deletion controls.
+- D1 persistence for parent-scoped sessions, redacted events, skill states, portfolio metadata, and forge candidates.
+- R2 storage only for an explicitly selected portfolio artifact.
+- Structured tutor, canvas-analysis, realtime-capability, quest, parent, portfolio, and forge endpoints.
+- A provider router that prefers a Runloop-hosted open-model service, can fall back to OpenAI Responses with `store: false`, and always retains a deterministic no-key path.
+- A CPU-oriented Runloop inference service for Qwen3-VL 4B Q4, faster-whisper small.en, Kokoro 82M, and deterministic moderation; every model remains a candidate until its provisioned revision and hash are locked.
+- A Runloop Forge + Axon integration using the official TypeScript SDK, asynchronous executions, fixed gates, authenticated reviewer allowlisting, and no self-publication.
+- Fixed content, safety, state-machine, retention, and mastery tests.
 
 ## Run locally
 
-The page fetches a `.glb`, so it needs a server — opening `index.html` directly with `file://` will fail.
+Requirements: Node 22.13 or later and pnpm.
 
 ```bash
-cd organ-lab
-python3 -m http.server 4173
-# then open http://localhost:4173
+pnpm install
+pnpm dev
 ```
 
-## Publish
+The entire quest is playable without provider credentials. Copy `.env.example` to your environment only for optional provider-backed tutoring, realtime voice, or Runloop execution.
 
-Any static host works. For GitHub Pages, the included workflow deploys on every push to `main`:
-
-1. Push this folder to a new repo.
-2. Settings → Pages → **Source: GitHub Actions**.
-3. The site appears at `https://<user>.github.io/<repo>/`.
-
-Netlify, Vercel and Cloudflare Pages all work with no configuration — drag the folder in.
-
-## What's in the scene
-
-- **Timeline** — scrub or play a scenario across its span (1 to 18 years, depending on the influence). Rate curves differ: accelerating for Alzheimer's, linear for alcohol, plateauing for exercise.
-- **Cross-section** — a mid-sagittal cut that rotates with the model, revealing the hippocampi and lateral ventricles.
-- **Pencil cut** — iPad-ready free-angle slicing. A Pencil (or touch) stroke controls the cutting plane and the depth control moves it through the anatomy.
-- **Compare with baseline** — split screen, year 0 on the left against the current year on the right.
-- **Inner voice** — first-person thought fragments for each stage, typeset to match the cognitive state: blurred for fog, words dropped for word-finding failure, looping for disorientation.
-- **Region labels** — pinned to the model, tracking rotation, showing live change per region.
-- **Hover** — highlights a region and explains what it does and how far it has changed.
-- **Record video** — captures a full playthrough as `.webm`. For a GIF: `ffmpeg -i out.webm -vf "fps=15,scale=800:-1" out.gif`.
-
-## Adding an influence
-
-Append to `SCENARIOS` in `index.html`:
-
-```js
-{ id:'bilingual', name:'Learning a second language', sub:'Daily study from adulthood', years:3,
-  evidence:'moderate', curve:'decel',
-  regions:{ temporal:{gain:.4}, frontal:{gain:.3}, parietal:{gain:.2} },
-  facts:[['Pattern','Left inferior parietal and temporal grey matter density'], /* … */],
-  notes:[[0,'Baseline','Monolingual starting point.','clear',["Just the one language."]],
-         [1,'Year 3','Denser grey matter in language regions.','clear',["Dreamt in the other language."]]] }
+```bash
+pnpm typecheck
+pnpm test
+pnpm build
 ```
 
-Regions are `frontal`, `parietal`, `temporal`, `occipital`, `cerebellum`, `brainstem`, `hippocampus`, `ventricles`. Each takes `loss`, `gain` and `inflam` in the range 0–1, representing the state at the end of the span. Every vertex carries blended weights across regions, so effects grade smoothly instead of stopping at a border.
+On the current Windows host, a production build succeeds, but the local Cloudflare Workers runtime may require the current Microsoft Visual C++ Redistributable before `pnpm dev` can boot Miniflare.
 
-`notes` entries are `[at, title, description, thoughtMode, [fragments]]` where `thoughtMode` is one of `clear`, `fog`, `fragment`, `loop`, `racing`, `dull`.
+## Safety architecture
 
-## Accuracy and its limits
+Live flow:
 
-The scenarios illustrate population-average findings from published research — ADNI and other longitudinal MRI cohorts for Alzheimer's, UK Biobank for alcohol and exercise, randomised trials for aerobic activity. Each carries an evidence badge, because the support behind them is not equal: the atrophy pattern in Alzheimer's is well established, while structural claims about mindfulness rest on small studies with mixed replication.
+1. The browser runs the published quest state machine.
+2. A structured turn may be sent to the server; the default voice path does not upload raw audio.
+3. The server verifies the parent-owned session and rejects a turn whose client phase is stale.
+4. Input moderation and redaction occur before persistence.
+5. A Runloop or OpenAI response, when enabled, must match the same `TutorMove` schema.
+6. The policy layer rejects tools outside the current step’s whitelist.
+7. If every provider path fails, the curated deterministic move is used.
+8. Only the server evidence endpoint—not a browser event—can update mastery.
 
-Some deliberate caveats:
+The application stores no raw audio, full transcript, or unsaved canvas raster in the default path. See [privacy and research controls](docs/PRIVACY-AND-RESEARCH.md).
 
-- Region boundaries are approximated from vertex position on a single mesh, not a cortical parcellation atlas. They are illustrative rather than anatomically exact.
-- Percentages shown in labels are scaled from scenario intensities. They are plausible orders of magnitude, not measurements from a named study.
-- Thought fragments are written to reflect typical symptom progression. They are not quotations from patients.
-- Nothing here predicts an individual outcome.
+## Runloop Evolution Forge
 
-## Asset licensing — read before publishing
+The forge is separate from the live tutor. It creates isolated candidates from aggregate gaps and produces review artifacts. A candidate begins as `running`; only the retrieved Runloop execution result may move it to `awaiting_review`. Remote execution requires:
 
-The brain model in `assets/` came from the [Anatomy Atelier](https://github.com/thebuggeddev/anatomy) project, where it was generated with TripoAI. **That repository has no license file**, so redistribution terms are unclear.
+```text
+RUNLOOP_API_KEY
+RUNLOOP_BLUEPRINT_ID or RUNLOOP_FORGE_DEVBOX_ID
+RUNLOOP_WORKSPACE_DIR
+FORGE_REVIEWER_ID matching the authenticated Sites user
+ENABLE_REMOTE_FORGE=1
+```
 
-Fine for local experimentation. Before putting this on a public URL under your own name, replace the asset:
+The blueprint policy, input boundary, and candidate contract are in [`forge/runloop`](forge/runloop). A private example candidate is included at [`content/candidates/signal-relay-rescue.json`](content/candidates/signal-relay-rescue.json), but it is not evidence that a remote run passed. Approval changes review state only; it cannot publish, merge, deploy, migrate, or alter its own holdouts.
 
-- Generate your own through TripoAI or a similar image-to-3D service and drop it in as `assets/brain.glb` with its textures, or
-- Use an openly licensed anatomical mesh (BodyParts3D, Z-Anatomy) and re-bake the maps.
+The 32 GB machine shown by Runloop is system RAM on an 8-core x86 CPU, not GPU VRAM. The default profile therefore uses quantized small models and controlled concurrency. See [the Runloop inference runbook](docs/RUNLOOP-INFERENCE.md) and [the updated implementation plan](docs/IMPLEMENTATION-PLAN.md).
 
-The code in `index.html` is yours to do as you like with.
+## Provenance
+
+The active app uses the exact owner-approved model and rendering files from [`thebuggeddev/anatomy`](https://github.com/thebuggeddev/anatomy) at commit `8c0e6f321a47f895ae58ce098028b92774733ee9`. Permission was supplied directly by the repository owner for this hackathon use; this is recorded separately from an open-source license. See the [asset audit](docs/ASSET-AUDIT.md) and [quest provenance manifest](content/manifests/lost-brain-signal.provenance.json).
+
+The original single-file prototype is preserved at [`archive/original-prototype.html`](archive/original-prototype.html). Root-level historical assets are retained for local audit only and are not served because they are outside `public/`.
+
+## Key paths
+
+```text
+app/                         Application routes and APIs
+components/                  Child, parent, forge, drawing, voice, and 3D UI
+lib/content/                 Versioned quest schemas and published quest
+lib/learning/                Quest machine and mastery model
+lib/safety/                  Moderation, redaction, and tool policy
+content/benchmarks/          Reviewer-controlled pedagogy holdout
+content/manifests/           Source and license provenance
+content/candidates/          Human-reviewable private candidate
+forge/runloop/               Blueprint contract and CandidateSpec schema
+services/inference/          Runloop-hosted open-model gateway
+tests/                       Deterministic acceptance tests
+```
+
+## Before a child study
+
+- Complete educator, accessibility, subject-matter, legal, and security review.
+- Obtain an institutional determination where required, parent permission, and child assent.
+- Replace the demo platform identity with the production parent-account policy.
+- Validate deletion and backup expiry against the deployed storage configuration.
+- Run the multimodal golden set with consented or synthetic child-like speech and drawings.
+- Test on representative Chromebooks and tablets against the latency and frame-rate gates.
+- Keep all shared quest, prompt, model-policy, code, and deployment changes behind recorded human approval.

@@ -1,0 +1,53 @@
+{
+  "schemaVersion": 1,
+  "status": "candidate-until-provisioning-hashes-are-recorded",
+  "runtime": {
+    "ollamaVersion": "0.33.2",
+    "ollamaLinuxAmd64Sha256": "9785247dea264d9072f09f6c9c0eb4b8e666892826a3d8388eba3e8fb9ed1db9"
+  },
+  "profiles": {
+    "cpu-32gb": [
+      {
+        "id": "qwen3-vl:4b-instruct-q4_K_M",
+        "role": "vision-tutor",
+        "runtime": "ollama",
+        "revision": "ollama-tag-ee4b975b58c1",
+        "quantization": "Q4_K_M",
+        "license": "Apache-2.0",
+        "source": "https://ollama.com/library/qwen3-vl:4b-instruct-q4_K_M",
+        "sha256": null
+      },
+      {
+        "id": "faster-whisper:small.en",
+        "role": "speech-recognition",
+        "runtime": "CTranslate2-int8-cpu",
+        "revision": "resolve-during-blueprint-build",
+        "quantization": "int8",
+        "license": "MIT",
+        "source": "https://github.com/SYSTRAN/faster-whisper",
+        "sha256": null
+      },
+      {
+        "id": "hexgrad/Kokoro-82M",
+        "role": "speech-synthesis",
+        "runtime": "kokoro-python-cpu",
+        "revision": "resolve-during-blueprint-build",
+        "quantization": null,
+        "license": "Apache-2.0",
+        "source": "https://huggingface.co/hexgrad/Kokoro-82M",
+        "sha256": null
+      },
+      {
+        "id": "Qwen/Qwen3Guard-Gen-0.6B",
+        "role": "safety",
+        "runtime": "transformers-cpu-on-demand",
+        "revision": "resolve-during-blueprint-build",
+        "quantization": null,
+        "license": "Apache-2.0",
+        "source": "https://huggingface.co/Qwen/Qwen3Guard-Gen-0.6B",
+        "sha256": null
+      }
+    ]
+  },
+  "releaseGate": "Record full upstream revisions and SHA-256 values from the provisioned Runloop object before a child study."
+}

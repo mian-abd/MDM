@@ -1,0 +1,23 @@
+{
+  "name": "living-atelier-evolution-forge",
+  "base_blueprint_name": "runloop/universal-ubuntu-24.04-x86_64",
+  "launch_parameters": {
+    "keep_alive_time_seconds": 3600,
+    "resource_size_request": "MEDIUM",
+    "launch_commands": [
+      "corepack enable",
+      "pnpm install --frozen-lockfile"
+    ],
+    "after_idle": { "idle_time_seconds": 900, "on_idle": "suspend" }
+  },
+  "network_policy_note": "Create a separate restricted NetworkPolicy and supply its network_policy_id when creating the Blueprint.",
+  "forbiddenInputs": [
+    "production database credentials",
+    "raw child audio",
+    "canvas rasters",
+    "full transcripts",
+    "names or free-form disclosures"
+  ],
+  "requiredCommands": ["pnpm typecheck", "pnpm test", "pnpm build"],
+  "publicationAuthority": "none"
+}

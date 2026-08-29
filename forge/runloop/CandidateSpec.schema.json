@@ -1,0 +1,15 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://living-atelier.local/schemas/candidate-spec.json",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["id", "parentVersion", "skillIds", "aggregateGap", "allowedSources", "requiredGates"],
+  "properties": {
+    "id": { "type": "string", "format": "uuid" },
+    "parentVersion": { "type": "string" },
+    "skillIds": { "type": "array", "items": { "type": "string" }, "minItems": 1 },
+    "aggregateGap": { "type": "object", "additionalProperties": false, "required": ["metric", "bucket", "minimumCohort"], "properties": { "metric": { "type": "string" }, "bucket": { "type": "string" }, "minimumCohort": { "type": "integer", "minimum": 10 } } },
+    "allowedSources": { "type": "array", "items": { "type": "string", "format": "uri" } },
+    "requiredGates": { "type": "array", "items": { "enum": ["schema", "citations", "pedagogy", "safety", "accessibility", "cost", "latency", "regression"] }, "minItems": 8, "maxItems": 8 }
+  }
+}

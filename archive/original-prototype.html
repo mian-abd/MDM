@@ -1,0 +1,567 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cerebrum Atelier — a brain that changes over time</title>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300;0,9..144,500;1,9..144,300&family=Karla:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --paper:#f7f0e7; --paper-2:#efe4d6; --ink:#2b2622; --ink-2:#6f635a; --line:#d9cbb9;
+    --warm:#e0763f; --cool:#7a93a8; --ochre:#c9a14a;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%;background:var(--paper);color:var(--ink);font-family:Karla,system-ui,sans-serif;overflow:hidden}
+  #app{display:grid;grid-template-columns:290px 1fr 330px;grid-template-rows:64px 1fr 108px;height:100vh}
+  header{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;padding:0 28px;border-bottom:1px solid var(--line)}
+  .brand{font-family:Fraunces,serif;font-size:22px;font-weight:500}
+  .brand em{font-style:italic;font-weight:300;color:var(--ink-2);margin-left:10px;font-size:15px}
+  .caveat{font-size:12px;color:var(--ink-2);max-width:520px;text-align:right}
+  aside{padding:22px;overflow:auto;border-right:1px solid var(--line)}
+  aside.right{border-right:0;border-left:1px solid var(--line)}
+  .eyebrow{font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--ink-2);margin:0 0 10px}
+  .scenario{display:block;width:100%;text-align:left;background:none;border:1px solid transparent;border-radius:10px;padding:10px 12px;margin-bottom:6px;cursor:pointer;font:inherit;color:var(--ink)}
+  .scenario:hover{background:var(--paper-2)}
+  .scenario[aria-pressed=true]{border-color:var(--ink);background:#fff8}
+  .scenario .n{font-family:Fraunces,serif;font-size:17px}
+  .scenario .m{font-size:12px;color:var(--ink-2);display:flex;gap:8px;margin-top:2px}
+  .badge{display:inline-block;padding:1px 7px;border-radius:99px;font-size:10.5px;letter-spacing:.06em;text-transform:uppercase;border:1px solid var(--line)}
+  .badge.strong{background:#e6efe7;border-color:#9fbaa5}
+  .badge.moderate{background:#f3ecd8;border-color:#d8c37a}
+  .badge.weak{background:#f3e3e0;border-color:#d9a89f}
+  #stage{position:relative;background:radial-gradient(ellipse at 50% 55%, #fdf9f3 0%, var(--paper) 62%)}
+  canvas{display:block;outline:none}
+  .tools{position:absolute;top:18px;left:50%;transform:translateX(-50%);display:flex;gap:4px;background:#fff9;backdrop-filter:blur(6px);border:1px solid var(--line);border-radius:99px;padding:4px;z-index:2}
+  .tools button{background:none;border:0;padding:6px 12px;border-radius:99px;font:inherit;font-size:13px;color:var(--ink);cursor:pointer}
+  .tools button[aria-pressed=true]{background:var(--ink);color:var(--paper)}
+  .tools button:focus-visible,.scenario:focus-visible,#timeline button:focus-visible{outline:2px solid var(--warm);outline-offset:2px}
+  .legend{position:absolute;left:18px;bottom:18px;font-size:12px;color:var(--ink-2);display:grid;gap:5px;z-index:2}
+  .legend span{display:inline-flex;align-items:center;gap:7px}
+  .legend i{width:12px;height:12px;border-radius:50%;display:inline-block}
+  .splitlabel{position:absolute;top:70px;font-family:Fraunces,serif;font-style:italic;font-size:14px;color:var(--ink-2);display:none;z-index:2}
+  .splitlabel.l{left:24px}.splitlabel.r{right:24px}
+  h1{font-family:Fraunces,serif;font-weight:300;font-size:34px;line-height:1.05;margin:0 0 4px}
+  .lat{font-family:Fraunces,serif;font-style:italic;color:var(--ink-2);margin:0 0 18px;font-size:15px}
+  .facts{display:grid;gap:10px;margin:0;padding:0;list-style:none}
+  .facts li{display:grid;grid-template-columns:96px 1fr;gap:10px;font-size:13px;border-top:1px solid var(--line);padding-top:8px}
+  .facts b{font-weight:500;color:var(--ink-2)}
+  .note{margin-top:20px;padding:14px;border-radius:12px;background:var(--paper-2);font-size:13.5px;line-height:1.5;min-height:92px}
+  .note .t{font-family:Fraunces,serif;font-size:15px;margin-bottom:4px}
+  #timeline{grid-column:1/-1;border-top:1px solid var(--line);display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:22px;padding:0 28px}
+  #timeline button{font:inherit;font-size:13px;padding:9px 16px;border-radius:99px;border:1px solid var(--ink);background:none;color:var(--ink);cursor:pointer}
+  #timeline button.primary{background:var(--ink);color:var(--paper)}
+  #timeline button:disabled{opacity:.4;cursor:default}
+  input[type=range]{width:100%;appearance:none;background:transparent;height:34px;margin:0}
+  input[type=range]::-webkit-slider-runnable-track{height:2px;background:var(--line)}
+  input[type=range]::-webkit-slider-thumb{appearance:none;width:18px;height:18px;border-radius:50%;background:var(--ink);margin-top:-8px;border:3px solid var(--paper);box-shadow:0 0 0 1px var(--ink)}
+  .ticks{display:flex;justify-content:space-between;font-size:11px;color:var(--ink-2);margin-top:-6px}
+  .year{font-family:Fraunces,serif;font-size:40px;font-weight:300;min-width:150px;line-height:1}
+  .year small{display:block;font-family:Karla;font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--ink-2);margin-top:4px}
+  .rec{display:flex;gap:8px;align-items:center;font-size:12px;color:var(--ink-2)}
+  #loadState{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-family:Fraunces,serif;font-style:italic;color:var(--ink-2);font-size:15px;background:var(--paper);z-index:3}
+
+  /* inner voice */
+  .thoughts{position:absolute;left:22px;top:74px;width:250px;z-index:2;pointer-events:none}
+  .thoughts .eyebrow{margin-bottom:8px}
+  .thought{font-family:Fraunces,serif;font-size:16px;line-height:1.35;color:var(--ink);margin:0 0 10px;opacity:0;transform:translateY(4px);transition:opacity .6s ease,transform .6s ease,filter .8s ease}
+  .thought.in{opacity:1;transform:none}
+  .thought.fog{filter:blur(1.1px);color:#7e726a}
+  .thought.dull{color:#9a8f86;font-style:italic}
+  .thought.racing{animation:race 1.1s steps(2) infinite}
+  .thought.loop{animation:loop 4s ease-in-out infinite}
+  .thought .gone{opacity:.12}
+  .thought .stutter{opacity:.55}
+  .mode{font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--ink-2);margin-top:2px}
+  @keyframes race{0%{opacity:1}50%{opacity:.55}100%{opacity:1}}
+  @keyframes loop{0%,100%{opacity:1}50%{opacity:.5;transform:translateX(3px)}}
+  /* anchored region labels */
+  .anchors{position:absolute;inset:0;pointer-events:none;z-index:1;overflow:hidden}
+  .anchor{position:absolute;transform:translate(-50%,-50%);display:flex;align-items:center;gap:6px;font-size:12px;color:var(--ink);white-space:nowrap;transition:opacity .25s}
+  .anchor i{width:9px;height:9px;border-radius:50%;background:var(--ink);box-shadow:0 0 0 3px var(--paper);flex:none}
+  .anchor.loss i{background:var(--cool)}.anchor.gain i{background:var(--warm)}.anchor.inflam i{background:var(--ochre)}
+  .anchor b{font-weight:600}
+  .anchor span{background:#fffb;padding:2px 7px;border-radius:99px;border:1px solid var(--line)}
+  /* hover tip */
+  .tip{position:absolute;pointer-events:none;z-index:4;background:var(--ink);color:var(--paper);padding:8px 11px;border-radius:10px;font-size:12.5px;line-height:1.35;max-width:220px;display:none;transform:translate(14px,14px)}
+  .tip b{font-family:Fraunces,serif;font-weight:500;font-size:14px;display:block}
+  .tip em{color:#e7c6b0;font-style:normal}
+  @media (max-width:1000px){#app{grid-template-columns:1fr;grid-template-rows:64px 1fr auto}aside{display:none}#timeline{padding:12px 16px;grid-template-columns:1fr}.year{font-size:26px}}
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <div class="brand">Cerebrum Atelier <em>a brain that changes over time</em></div>
+    <div class="caveat">Illustrates population-average findings from published research. Not a prediction for any individual.</div>
+  </header>
+
+  <aside>
+    <p class="eyebrow">Choose an influence</p>
+    <div id="scenarios"></div>
+  </aside>
+
+  <div id="stage">
+    <div class="tools" role="group" aria-label="View">
+      <button id="btnRotate" aria-pressed="true">Auto rotate</button>
+      <button id="btnSection" aria-pressed="false">Cross-section</button>
+      <button id="btnCompare" aria-pressed="false">Compare with baseline</button>
+    </div>
+    <div class="splitlabel l" id="lblL">Baseline</div>
+    <div class="splitlabel r" id="lblR">Now</div>
+    <div class="legend">
+      <span><i style="background:var(--cool)"></i> tissue loss · sulci widen, cortex thins</span>
+      <span><i style="background:var(--warm)"></i> growth · heightened activity</span>
+      <span><i style="background:var(--ochre)"></i> inflammation · stress load</span>
+    </div>
+    <div class="thoughts"><p class="eyebrow">Inner voice</p><div id="thoughts"></div><div class="mode" id="thoughtMode"></div></div>
+    <div class="anchors" id="anchors"></div>
+    <div class="tip" id="tip"></div>
+    <div id="loadState">Preparing the specimen…</div>
+  </div>
+
+  <aside class="right">
+    <h1 id="title">Encephalon</h1>
+    <p class="lat" id="subtitle">The living brain</p>
+    <ul class="facts" id="facts"></ul>
+    <div class="note"><div class="t" id="noteT">Scrub the timeline</div><div id="noteB">Changes appear region by region as the years pass.</div></div>
+  </aside>
+
+  <div id="timeline">
+    <div class="year"><span id="yearNum">Year 0</span><small id="yearSub">baseline</small></div>
+    <div>
+      <input type="range" id="range" min="0" max="1000" value="0" aria-label="Time">
+      <div class="ticks" id="ticks"></div>
+    </div>
+    <div class="rec">
+      <button id="btnPlay" class="primary" disabled>Play</button>
+      <button id="btnRecord" disabled>Record video</button>
+      <span id="recStatus"></span>
+    </div>
+  </div>
+</div>
+
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+} }
+</script>
+<script>const TEX = { base:"assets/brain_basecolor.webp", normal:"assets/brain_normal.webp", rm:"assets/brain_roughness_metal.webp", normalScale:1.0 };</script>
+<script type="module">
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+// ---------- Scenarios: pure data. Region values are the END state in [0,1]; curve shapes the path. ----------
+const REGIONS = ['frontal','parietal','temporal','occipital','cerebellum','brainstem','hippocampus','ventricles'];
+const REGION_META = {
+  frontal:['Frontal lobe','planning, judgement, impulse control, personality'],
+  parietal:['Parietal lobe','spatial sense, attention, integrating touch and sight'],
+  temporal:['Temporal lobe','language, hearing, recognising faces and objects'],
+  occipital:['Occipital lobe','vision'],
+  cerebellum:['Cerebellum','balance, coordination, timing of movement'],
+  brainstem:['Brainstem','breathing, heart rate, sleep and arousal'],
+  hippocampus:['Hippocampus','forming new memories, navigation'],
+  ventricles:['Lateral ventricles','fluid-filled spaces; enlarge as tissue is lost'],
+};
+const SCENARIOS = [
+  { id:'alz', name:"Alzheimer's disease", sub:"Typical late-onset progression", years:10, evidence:'strong', curve:'accel',
+    regions:{ hippocampus:{loss:1}, temporal:{loss:.85}, parietal:{loss:.7}, frontal:{loss:.5}, occipital:{loss:.2}, cerebellum:{loss:.06}, ventricles:{gain:1} },
+    facts:[['Pattern','Medial temporal first, then parietal and frontal cortex'],['Rate','Hippocampus loses ~3–5% a year vs ~1% in healthy ageing'],['Ventricles','Enlarge as surrounding tissue shrinks'],['Evidence','Longitudinal MRI cohorts (e.g. ADNI)']],
+    notes:[[0,'Baseline','No visible change yet. Amyloid may already be accumulating silently.','clear',["I'll pick up milk on the way home.","Meeting at three, then Ana's recital."]],[.2,'Year 2','Hippocampus shows the first measurable shrinkage. Memory of recent events falters.','fog',["Where did I put the keys… I had them a minute ago.","What was her name — we spoke yesterday."]],[.5,'Year 5','Temporal and parietal cortex thin; sulci widen. Ventricles visibly enlarge in cross-section.','fragment',["The thing… for the… I had it.","Did I already tell you this? Did I already tell you this?"]],[.8,'Year 8','Frontal lobes involved: planning, judgement and personality change.','loop',["Which street is this?","You look like my daughter."]],[1,'Year 10','Widespread atrophy. Cerebellum and visual cortex remain comparatively spared.','fragment',["home. home.","…"]]] },
+  { id:'alc', name:'Chronic heavy drinking', sub:'~5+ drinks daily', years:10, evidence:'strong', curve:'linear',
+    regions:{ frontal:{loss:.7}, cerebellum:{loss:.65}, hippocampus:{loss:.45}, temporal:{loss:.3}, parietal:{loss:.25}, ventricles:{gain:.6}, brainstem:{inflam:.4} },
+    facts:[['Pattern','Frontal lobes and cerebellum are hit hardest'],['White matter','Loses integrity, slowing communication between regions'],['Reversibility','Partial recovery of volume is seen after months of abstinence'],['Evidence','UK Biobank and clinical imaging studies']],
+    notes:[[0,'Baseline','Healthy volume across lobes.','clear',["One after work, then home."]],[.3,'Year 3','Frontal thinning begins: impulse control and planning are affected first.','racing',["Just one more. I can handle it.","I'll sort it out tomorrow."]],[.6,'Year 6','Cerebellar shrinkage shows as unsteady gait and poor coordination.','fog',["Why is the floor moving.","I said that already? Doesn't matter."]],[1,'Year 10','Generalised atrophy with widened ventricles. Abstinence can still recover some volume.','fragment',["What day — Tuesday? No.","Who moved my… never mind."]]] },
+  { id:'exercise', name:'Regular aerobic exercise', sub:'150+ min per week', years:2, evidence:'strong', curve:'decel',
+    regions:{ hippocampus:{gain:.6}, frontal:{gain:.35}, parietal:{gain:.15}, cerebellum:{gain:.25} },
+    facts:[['Pattern','Hippocampus and prefrontal cortex gain volume'],['Effect size','~2% hippocampal growth in a year, reversing 1–2 years of age-related loss'],['Mechanism','BDNF, blood flow, new capillaries'],['Evidence','Randomised trials in older adults']],
+    notes:[[0,'Baseline','Sedentary starting point.','dull',["Ugh. Tired. Later."]],[.25,'Month 6','Blood flow to the hippocampus rises; cortical activity brightens.','clear',["Actually feel awake this morning."]],[.6,'Month 14','Measurable hippocampal volume gain. Memory test scores improve modestly.','clear',["Remembered every name at the table.","Solved it in the shower."]],[1,'Year 2','Effect plateaus but holds while activity continues.','clear',["Clear head. Let's go."]]] },
+  { id:'sleep', name:'Chronic sleep loss', sub:'Under 6 hours nightly', years:5, evidence:'moderate', curve:'linear',
+    regions:{ frontal:{loss:.3, inflam:.5}, hippocampus:{loss:.25, inflam:.35}, parietal:{inflam:.3}, temporal:{inflam:.25}, ventricles:{gain:.15} },
+    facts:[['Pattern','Prefrontal cortex and hippocampus most affected'],['Glymphatic','Waste clearance falls without deep sleep'],['Link','Associated with faster amyloid build-up'],['Evidence','Cohort imaging; causal chain still being mapped']],
+    notes:[[0,'Baseline','Normal sleep architecture.','clear',["Fine. Rested. What's next."]],[.4,'Year 2','Inflammatory markers rise; prefrontal function dips.','racing',["Reread the same line four times.","Everyone is so irritating today."]],[1,'Year 5','Mild frontal and hippocampal thinning alongside chronic low-grade inflammation.','fog',["Did I lock the door? I can't picture it.","Why did I walk in here."]]] },
+  { id:'meditation', name:'Mindfulness practice', sub:'Daily, 8-week programme onward', years:1, evidence:'weak', curve:'decel',
+    regions:{ hippocampus:{gain:.25}, frontal:{gain:.22}, parietal:{gain:.1}, brainstem:{gain:.1} },
+    facts:[['Claimed pattern','Hippocampal and prefrontal thickening; amygdala reduction'],['Caution','Small studies, mixed replication; effects are modest'],['Plausible','Stress hormone reduction is well documented'],['Evidence','Small MRI trials; meta-analyses show heterogeneity']],
+    notes:[[0,'Baseline','Starting point.','racing',["emails deadline dinner what did she mean by that"]],[.3,'Week 8','Some studies report grey-matter density gains in hippocampus. Treat as tentative.','clear',["Noticed the thought. Let it pass."]],[1,'Year 1','Modest, uncertain structural change. Subjective stress reduction is more reliably found.','clear',["Still busy. Less pulled around by it."]]] },
+  { id:'poverty', name:'Childhood poverty', sub:'Birth to 18, without intervention', years:18, evidence:'moderate', curve:'decel',
+    regions:{ frontal:{loss:.35}, hippocampus:{loss:.3}, temporal:{loss:.25}, parietal:{loss:.15} },
+    facts:[['Pattern','Smaller cortical surface area, especially frontal and temporal'],['Confounders','Stress, nutrition, toxins, schooling all entangled'],['Plasticity','Income supplements and enrichment show partial buffering'],['Evidence','Large cohort studies; associations, not fixed fate']],
+    notes:[[0,'Birth','Structure is largely shaped by later experience, not yet by environment.','clear',["Warm. Loud. Hungry."]],[.3,'Age 5','Chronic stress and fewer enriched inputs slow cortical surface growth.','racing',["Will there be dinner.","Don't make noise."]],[.7,'Age 12','Frontal and temporal differences are measurable at population level.','dull',["Can't think in class; too tired.","Why bother, it won't change."]],[1,'Age 18','Differences persist on average, yet vary enormously between individuals.','clear',["Got in anyway.","Still counting every dollar."]]] },
+];
+
+// ---------- Renderer & scene (the reference viewer's rig: ACES, sRGB, warm key / cool fill / salmon rim, gradient env probe) ----------
+const stage = document.getElementById('stage');
+const renderer = new THREE.WebGLRenderer({ antialias:true, alpha:true, preserveDrawingBuffer:true, powerPreference:'high-performance' });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.02;
+renderer.localClippingEnabled = true;
+stage.appendChild(renderer.domElement);
+
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(30, 1, 0.1, 100);
+camera.position.set(0.9, 0.9, 9.4);
+
+scene.add(new THREE.AmbientLight(0xffffff, 0.42));
+scene.add(new THREE.HemisphereLight(0xfff8ee, 0x33252d, 0.72));
+const key = new THREE.DirectionalLight(0xfff3e7, 3.5); key.position.set(4.8, 6.5, 6.8); scene.add(key);
+const fill = new THREE.DirectionalLight(0xe6ecff, 1.12); fill.position.set(-4.5, 1.2, 5.2); scene.add(fill);
+const rim = new THREE.DirectionalLight(0xffb7a5, 1.6); rim.position.set(-4, 3.5, -5.5); scene.add(rim);
+const warmP = new THREE.PointLight(0xff8d70, 0.72, 11, 2); warmP.position.set(-3, -1.4, 3.5); scene.add(warmP);
+const glowP = new THREE.PointLight(0xee7c6a, 0.5, 8, 2); glowP.position.set(2.8, 0.4, 2.8); scene.add(glowP);
+
+(function envProbe(){
+  const w=16, h=32, data=new Uint8Array(w*h*4), top=new THREE.Color(0xfff3e4), bottom=new THREE.Color(0x6b4f45), m=new THREE.Color();
+  for(let y=0;y<h;y++){ m.copy(bottom).lerp(top, Math.pow(1-y/(h-1), .7)); for(let x=0;x<w;x++){ const i=(y*w+x)*4; data[i]=m.r*255; data[i+1]=m.g*255; data[i+2]=m.b*255; data[i+3]=255; } }
+  const tex = new THREE.DataTexture(data, w, h); tex.mapping = THREE.EquirectangularReflectionMapping; tex.colorSpace = THREE.SRGBColorSpace; tex.needsUpdate = true;
+  const pm = new THREE.PMREMGenerator(renderer); scene.environment = pm.fromEquirectangular(tex).texture; pm.dispose(); tex.dispose();
+})();
+
+const PLINTH_Y = -2.45, PLINTH_TOP = PLINTH_Y + 0.17;
+const plinth = new THREE.Mesh(new THREE.CylinderGeometry(2.3, 2.48, 0.34, 56), new THREE.MeshStandardMaterial({ color:0xead7c1, roughness:.78 }));
+plinth.position.y = PLINTH_Y; scene.add(plinth);
+(function contactShadow(){
+  const c = document.createElement('canvas'); c.width = c.height = 256; const g = c.getContext('2d');
+  const grd = g.createRadialGradient(128,128,10,128,128,120); grd.addColorStop(0,'rgba(70,40,30,0.95)'); grd.addColorStop(.55,'rgba(70,40,30,0.35)'); grd.addColorStop(1,'rgba(70,40,30,0)');
+  g.fillStyle = grd; g.fillRect(0,0,256,256);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(4.2,4.2), new THREE.MeshBasicMaterial({ map:t, transparent:true, depthWrite:false, opacity:.62, toneMapped:false }));
+  m.rotation.x = -Math.PI/2; m.position.y = PLINTH_TOP + .005; m.renderOrder = 1; scene.add(m);
+})();
+
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true; controls.dampingFactor = .08; controls.enablePan = false;
+controls.minDistance = 5.5; controls.maxDistance = 14; controls.target.set(0, -0.1, 0);
+
+// ---------- Model ----------
+const pivot = new THREE.Group(); scene.add(pivot);
+const clip = new THREE.Plane(new THREE.Vector3(0,0,1), 1e6);
+const uniforms = {
+  uLoss:{ value:new Array(8).fill(0) }, uGain:{ value:new Array(8).fill(0) }, uInflam:{ value:new Array(8).fill(0) }, uHover:{ value:new Array(8).fill(0) }, uTime:{ value:0 }
+};
+const shells = [];      // textured cortex material(s)
+let cortex = null; const centroids = {};
+const innerParts = [];  // hippocampi + ventricles
+
+function patchMaterial(mat){
+  mat.side = THREE.DoubleSide;           // so the cut face reads as solid tissue in cross-section
+  mat.clippingPlanes = [clip];
+  mat.onBeforeCompile = (sh) => {
+    Object.assign(sh.uniforms, uniforms);
+    sh.vertexShader = sh.vertexShader
+      .replace('#include <common>', `#include <common>
+        attribute vec4 regionA; attribute vec2 regionB; varying vec4 vRA; varying vec2 vRB;
+        uniform float uLoss[8]; uniform float uGain[8];
+        float wsum(vec4 a, vec2 b, float u0,float u1,float u2,float u3,float u4,float u5){ return dot(a, vec4(u0,u1,u2,u3)) + dot(b, vec2(u4,u5)); }`)
+      .replace('#include <begin_vertex>', `
+        vec3 transformed = vec3(position);
+        float L = wsum(regionA, regionB, uLoss[0],uLoss[1],uLoss[2],uLoss[3],uLoss[4],uLoss[5]);
+        float G = wsum(regionA, regionB, uGain[0],uGain[1],uGain[2],uGain[3],uGain[4],uGain[5]);
+        // atrophy: gyri retreat along their normals (sulci widen) and tissue contracts toward the centre
+        transformed -= normal * (L * 0.055);
+        transformed *= (1.0 - 0.075 * L);
+        transformed += normal * (G * 0.014);
+        vRA = regionA; vRB = regionB;`);
+    sh.fragmentShader = sh.fragmentShader
+      .replace('#include <common>', `#include <common>
+        varying vec4 vRA; varying vec2 vRB; uniform float uLoss[8]; uniform float uGain[8]; uniform float uInflam[8]; uniform float uHover[8]; uniform float uTime;
+        float wsum(vec4 a, vec2 b, float u0,float u1,float u2,float u3,float u4,float u5){ return dot(a, vec4(u0,u1,u2,u3)) + dot(b, vec2(u4,u5)); }`)
+      .replace('#include <map_fragment>', `#include <map_fragment>
+        {
+          float L = wsum(vRA, vRB, uLoss[0],uLoss[1],uLoss[2],uLoss[3],uLoss[4],uLoss[5]);
+          float G = wsum(vRA, vRB, uGain[0],uGain[1],uGain[2],uGain[3],uGain[4],uGain[5]);
+          float I = wsum(vRA, vRB, uInflam[0],uInflam[1],uInflam[2],uInflam[3],uInflam[4],uInflam[5]);
+          vec3 c = diffuseColor.rgb;
+          float lum = dot(c, vec3(0.299, 0.587, 0.114));
+          vec3 grey = mix(c, vec3(lum), 0.8) * vec3(0.80, 0.86, 0.96) * 0.74;   // tissue loss: desaturated, cooler, darker
+          c = mix(c, grey, clamp(L * 0.9, 0.0, 1.0));
+          float pulse = 0.5 + 0.5 * sin(uTime * 2.2);
+          vec3 warm = c * vec3(1.22, 0.84, 0.78) + vec3(0.10, 0.0, 0.0) * pulse;  // growth / activity: warmer, brighter, gently pulsing
+          c = mix(c, warm, clamp(G * 0.75, 0.0, 1.0));
+          vec3 ochre = mix(c, vec3(0.86, 0.62, 0.26), 0.6);                  // inflammation
+          c = mix(c, ochre, clamp(I * 0.85, 0.0, 1.0));
+          float H = wsum(vRA, vRB, uHover[0],uHover[1],uHover[2],uHover[3],uHover[4],uHover[5]);
+          c = mix(c, c * 1.28 + vec3(0.10, 0.06, 0.04), H * 0.75);
+          diffuseColor.rgb = c;
+        }`)
+      .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
+        { float L = wsum(vRA, vRB, uLoss[0],uLoss[1],uLoss[2],uLoss[3],uLoss[4],uLoss[5]); float G = wsum(vRA, vRB, uGain[0],uGain[1],uGain[2],uGain[3],uGain[4],uGain[5]);
+          roughnessFactor = clamp(roughnessFactor + L * 0.42 - G * 0.18, 0.05, 1.0); }`);
+  };
+  mat.needsUpdate = true;
+  shells.push(mat);
+}
+
+function innerMesh(region, geo, pos, color){
+  const mat = new THREE.MeshPhysicalMaterial({ color, roughness:.42, clearcoat:.5, clearcoatRoughness:.3, clippingPlanes:[clip] });
+  const m = new THREE.Mesh(geo, mat); m.position.copy(pos); pivot.add(m);
+  innerParts.push({ mesh:m, region, base:new THREE.Color(color), baseScale:m.scale.clone() });
+}
+
+const buf = await (await fetch('assets/brain.glb')).arrayBuffer();
+
+await MeshoptDecoder.ready;
+const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
+const aniso = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+
+loader.parse(buf, '', (gltf) => {
+  const box = new THREE.Box3().setFromObject(gltf.scene);
+  const size = box.getSize(new THREE.Vector3()), center = box.getCenter(new THREE.Vector3()), half = size.clone().multiplyScalar(.5);
+  // Orientation of this mesh (checked offline): X = anterior(+)/posterior(-), Y = up, Z = left/right.
+
+  const ss = (a,b,x)=>{ const t=Math.min(1,Math.max(0,(x-a)/(b-a))); return t*t*(3-2*t); };
+  gltf.scene.traverse(o => {
+    if (!o.isMesh) return;
+    const g = o.geometry, p = g.attributes.position, n = p.count, v = new THREE.Vector3();
+    const A = new Float32Array(n*4), B = new Float32Array(n*2);
+    for (let i=0;i<n;i++){
+      v.set(p.getX(i), p.getY(i), p.getZ(i)); o.localToWorld(v);
+      const nx=(v.x-center.x)/half.x, ny=(v.y-center.y)/half.y, az=Math.abs((v.z-center.z)/half.z);
+      // Soft membership per region: overlapping smoothsteps, then normalised. No hard borders.
+      const brainstem  = ss(-0.45,-0.75,ny) * ss(0.40,0.12,az) * ss(-0.35,-0.05,nx) * ss(0.55,0.25,nx);
+      const cerebellum = ss(-0.05,-0.40,ny) * ss(-0.05,-0.40,nx) * ss(-0.95,-0.70,nx) * (1-brainstem);
+      const occipital  = ss(-0.30,-0.65,nx) * (1-cerebellum) * (1-brainstem);
+      const temporal   = ss(0.18,0.45,az) * ss(0.10,-0.30,ny) * ss(0.60,0.20,nx) * (1-cerebellum) * (1-brainstem) * (1-occipital);
+      const frontal    = ss(0.02,0.40,nx) * (1-temporal);
+      const parietal   = Math.max(0, 1 - frontal - temporal - occipital - cerebellum - brainstem);
+      const sum = frontal+parietal+temporal+occipital+cerebellum+brainstem || 1;
+      A[i*4]=frontal/sum; A[i*4+1]=parietal/sum; A[i*4+2]=temporal/sum; A[i*4+3]=occipital/sum;
+      B[i*2]=cerebellum/sum; B[i*2+1]=brainstem/sum;
+    }
+    g.setAttribute('regionA', new THREE.BufferAttribute(A, 4));
+    g.setAttribute('regionB', new THREE.BufferAttribute(B, 2));
+    cortex = o;
+    // weighted centroids per surface region, in centred model units, pushed slightly outward so the label sits on the surface
+    const acc = Array.from({length:6}, ()=>({v:new THREE.Vector3(), w:0}));
+    for (let i=0;i<n;i++){
+      v.set(p.getX(i), p.getY(i), p.getZ(i)); o.localToWorld(v); v.sub(center);
+      const ws=[A[i*4],A[i*4+1],A[i*4+2],A[i*4+3],B[i*2],B[i*2+1]];
+      for (let r=0;r<6;r++){ if (ws[r]>0.35){ acc[r].v.addScaledVector(v, ws[r]); acc[r].w += ws[r]; } }
+    }
+    acc.forEach((a,r)=>{ if (a.w>0){ a.v.divideScalar(a.w); a.v.multiplyScalar(1.12); centroids[REGIONS[r]] = a.v; } });
+    const mats = Array.isArray(o.material) ? o.material : [o.material];
+    mats.forEach(m => {
+      // Textures were extracted from the GLB and embedded as data: URLs (blob: URLs are blocked in some sandboxes)
+      const tl = new THREE.TextureLoader();
+      const mk = (src, srgb) => { const t = tl.load(src); t.flipY = false; t.anisotropy = aniso; t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace; return t; };
+      m.map = mk(TEX.base, true);
+      m.normalMap = mk(TEX.normal, false); m.normalScale = new THREE.Vector2(TEX.normalScale, TEX.normalScale);
+      const rm = mk(TEX.rm, false); m.roughnessMap = rm; m.metalnessMap = rm; m.roughness = 1; m.metalness = 1;
+      m.color.set(0xffffff);
+      patchMaterial(m);
+    });
+  });
+
+  gltf.scene.position.sub(center);
+  pivot.add(gltf.scene);
+  const s = 3.6 / Math.max(size.x, size.y, size.z);
+  pivot.scale.setScalar(s);
+  pivot.position.y = 0.05;
+
+  // Interior structures in the same (centred, pre-scale) units
+  const hx=half.x, hy=half.y, hz=half.z;
+  const hipGeo = new THREE.SphereGeometry(1, 28, 20).scale(0.11*hx*2, 0.075*hy*2, 0.075*hz*2);
+  innerMesh('hippocampus', hipGeo, new THREE.Vector3(-0.04*hx*2, -0.33*hy*2,  0.30*hz*2), '#b8636f');
+  innerMesh('hippocampus', hipGeo, new THREE.Vector3(-0.04*hx*2, -0.33*hy*2, -0.30*hz*2), '#b8636f');
+  const venGeo = new THREE.SphereGeometry(1, 28, 20).scale(0.19*hx*2, 0.07*hy*2, 0.06*hz*2);
+  innerMesh('ventricles', venGeo, new THREE.Vector3(0.02*hx*2, 0.06*hy*2,  0.11*hz*2), '#8ea9bf');
+  innerMesh('ventricles', venGeo, new THREE.Vector3(0.02*hx*2, 0.06*hy*2, -0.11*hz*2), '#8ea9bf');
+  centroids.hippocampus = new THREE.Vector3(-0.04*hx*2, -0.33*hy*2, 0.30*hz*2);
+  centroids.ventricles  = new THREE.Vector3(0.02*hx*2, 0.06*hy*2, 0.11*hz*2);
+  buildAnchors();
+
+  document.getElementById('loadState').style.display = 'none';
+  $('btnPlay').disabled = false; $('btnRecord').disabled = false;
+  setScenario(SCENARIOS[0]);
+}, (err) => { document.getElementById('loadState').textContent = 'The specimen could not be loaded: ' + (err?.message || err); });
+
+// ---------- State ----------
+let scenario = SCENARIOS[0], t = 0, playing = false, section = false, compare = false;
+const ease = { linear:x=>x, accel:x=>x*x, decel:x=>1-(1-x)*(1-x) };
+const C = { cool:new THREE.Color('#7a93a8'), warm:new THREE.Color('#e0763f'), ochre:new THREE.Color('#c9a14a') };
+
+function stateAt(tt){
+  const k = ease[scenario.curve](tt);
+  return REGIONS.map(n => { const r = scenario.regions[n] || {}; return { loss:(r.loss||0)*k, gain:(r.gain||0)*k, inflam:(r.inflam||0)*k }; });
+}
+function applyUniforms(states){
+  for (let i=0;i<8;i++){ uniforms.uLoss.value[i]=states[i].loss; uniforms.uGain.value[i]=states[i].gain; uniforms.uInflam.value[i]=states[i].inflam; }
+  for (const p of innerParts){
+    const s = states[REGIONS.indexOf(p.region)];
+    p.mesh.material.color.copy(p.base);
+    if (s.loss)   p.mesh.material.color.lerp(C.cool, s.loss*.7);
+    if (s.gain && p.region!=='ventricles') p.mesh.material.color.lerp(C.warm, s.gain*.55);
+    if (s.inflam) p.mesh.material.color.lerp(C.ochre, s.inflam*.7);
+    const k = p.region==='ventricles' ? 1 + s.gain*1.1 : 1 - s.loss*.5 + s.gain*.3;
+    p.mesh.scale.copy(p.baseScale).multiplyScalar(k);
+  }
+}
+function apply(tt){ applyUniforms(stateAt(tt)); }
+
+// ---------- UI ----------
+const $ = id => document.getElementById(id);
+function label(tt){
+  const y = tt*scenario.years;
+  if (scenario.id==='poverty') return [`Age ${Math.round(y)}`, 'years'];
+  if (scenario.years<=2) return y<1 ? [`Month ${Math.round(y*12)}`, 'of '+scenario.years+' years'] : [`Year ${y.toFixed(1)}`, 'of '+scenario.years];
+  return [`Year ${Math.round(y)}`, tt===0?'baseline':'of '+scenario.years];
+}
+let lastStage = null;
+function updateText(){
+  const [a,b] = label(t); $('yearNum').textContent=a; $('yearSub').textContent=b;
+  let n = scenario.notes[0]; for (const x of scenario.notes) if (t>=x[0]-1e-6) n=x;
+  $('noteT').textContent = n[1]; $('noteB').textContent = n[2];
+  if (n !== lastStage){ lastStage = n; renderThoughts(n[3]||'clear', n[4]||[], t); }
+  updateAnchorText();
+}
+const MODE_LABEL = { clear:'clear · coherent', fog:'foggy · slowed recall', fragment:'word-finding failing', loop:'looping · disoriented', racing:'racing · irritable', dull:'flat · low drive' };
+function renderThoughts(mode, frags, tt){
+  const box = $('thoughts'); box.innerHTML = '';
+  frags.forEach((f, i) => {
+    const el = document.createElement('p'); el.className = 'thought ' + mode;
+    if (mode === 'fragment'){
+      const sev = 0.35 + 0.5*tt, words = f.split(' ');
+      el.innerHTML = words.map((w,j) => { const r = ((j*7919 + i*104729) % 97)/97; return r < sev*0.55 ? `<span class="gone">${w}</span>` : (r < sev*0.8 ? `<span class="stutter">${w}</span>` : w); }).join(' ');
+    } else el.textContent = f;
+    box.appendChild(el); setTimeout(()=>el.classList.add('in'), 60 + i*220);
+  });
+  $('thoughtMode').textContent = MODE_LABEL[mode] || '';
+}
+
+// Region labels anchored to the model
+const anchorEls = {};
+function buildAnchors(){
+  const box = $('anchors'); box.innerHTML = '';
+  for (const r of REGIONS){ if (!centroids[r]) continue; const el = document.createElement('div'); el.className = 'anchor'; el.innerHTML = `<i></i><span><b>${REGION_META[r][0]}</b> <em></em></span>`; box.appendChild(el); anchorEls[r] = el; }
+}
+function updateAnchorText(){
+  const st = stateAt(t);
+  for (const r of REGIONS){
+    const el = anchorEls[r]; if (!el) continue;
+    const s = st[REGIONS.indexOf(r)], eff = Math.max(s.loss, s.gain, s.inflam);
+    const kind = s.loss>=s.gain && s.loss>=s.inflam ? 'loss' : (s.gain>=s.inflam ? 'gain' : 'inflam');
+    el.className = 'anchor ' + kind; el.dataset.active = eff > 0.04 ? '1' : '';
+    const em = el.querySelector('em');
+    em.textContent = r==='ventricles' ? (s.gain>0.04 ? `+${Math.round(s.gain*100)}% larger` : '')
+      : (kind==='loss' ? `−${Math.round(s.loss*40)}% volume` : kind==='gain' ? `+${Math.round(s.gain*8)}% volume` : `inflammation ${Math.round(s.inflam*100)}%`);
+  }
+}
+const _wp = new THREE.Vector3(), _cd = new THREE.Vector3(), _pc = new THREE.Vector3();
+function placeAnchors(w, h){
+  pivot.getWorldPosition(_pc);
+  for (const r of REGIONS){
+    const el = anchorEls[r]; if (!el) continue;
+    if (!el.dataset.active){ el.style.opacity = 0; continue; }
+    _wp.copy(centroids[r]); pivot.localToWorld(_wp);
+    _cd.copy(_wp).sub(_pc).normalize();
+    const toCam = camera.position.clone().sub(_pc).normalize();
+    const facing = _cd.dot(toCam);                               // >0 this side faces the camera
+    const inner = r==='hippocampus' || r==='ventricles';
+    _wp.project(camera);
+    const x = (_wp.x*0.5+0.5)*w, y = (-_wp.y*0.5+0.5)*h;
+    if (compare && x < w/2){ el.style.opacity = 0; continue; }   // only label the "now" half in compare mode
+    el.style.left = x+'px'; el.style.top = y+'px';
+    el.style.opacity = inner ? (section ? 1 : 0.35) : (facing > 0.05 ? 1 : 0.18);
+  }
+}
+
+// Hover: raycast the cortex, read the blended region weights at the hit, highlight + explain
+const ray = new THREE.Raycaster(), mouse = new THREE.Vector2(); let hoverT = 0, hovered = null;
+renderer.domElement.addEventListener('pointermove', e => {
+  const rect = renderer.domElement.getBoundingClientRect();
+  mouse.set(((e.clientX-rect.left)/rect.width)*2-1, -((e.clientY-rect.top)/rect.height)*2+1);
+  $('tip').style.left = (e.clientX-rect.left)+'px'; $('tip').style.top = (e.clientY-rect.top)+'px';
+  const now = performance.now(); if (now - hoverT < 70 || !cortex) return; hoverT = now;
+  ray.setFromCamera(mouse, camera);
+  const hits = ray.intersectObjects([cortex, ...innerParts.map(p=>p.mesh)], false);
+  const hit = hits.find(h => !section || clip.distanceToPoint(h.point) >= 0);
+  if (!hit){ setHover(null); return; }
+  let region;
+  if (hit.object !== cortex){ region = innerParts.find(p=>p.mesh===hit.object).region; }
+  else {
+    const g = cortex.geometry, A = g.attributes.regionA, B = g.attributes.regionB, f = hit.face, ws = new Array(6).fill(0);
+    for (const vi of [f.a,f.b,f.c]){ ws[0]+=A.getX(vi); ws[1]+=A.getY(vi); ws[2]+=A.getZ(vi); ws[3]+=A.getW(vi); ws[4]+=B.getX(vi); ws[5]+=B.getY(vi); }
+    region = REGIONS[ws.indexOf(Math.max(...ws))];
+  }
+  setHover(region);
+});
+renderer.domElement.addEventListener('pointerleave', () => setHover(null));
+function setHover(region){
+  hovered = region;
+  for (let i=0;i<8;i++) uniforms.uHover.value[i] = (REGIONS[i]===region) ? 1 : 0;
+  const tip = $('tip');
+  if (!region){ tip.style.display = 'none'; return; }
+  const s = stateAt(t)[REGIONS.indexOf(region)], [name, fn] = REGION_META[region];
+  let now = 'No change at this stage.';
+  if (region==='ventricles' && s.gain>0.04) now = `Enlarged ${Math.round(s.gain*100)}% — surrounding tissue has shrunk.`;
+  else if (s.loss>0.04) now = `Volume down ~${Math.round(s.loss*40)}%. Sulci widening, cortex thinning.`;
+  else if (s.gain>0.04) now = `Volume up ~${Math.round(s.gain*8)}%. Better blood flow, more connections.`;
+  else if (s.inflam>0.04) now = `Inflammatory load ${Math.round(s.inflam*100)}%.`;
+  tip.innerHTML = `<b>${name}</b>${fn}<br><em>${now}</em>`; tip.style.display = 'block';
+}
+function setScenario(s){
+  scenario = s; t = 0; $('range').value = 0; playing = false; $('btnPlay').textContent = 'Play';
+  $('title').textContent = s.name; $('subtitle').textContent = s.sub + ' · ' + s.years + (s.years===1?' year':' years');
+  $('facts').innerHTML = s.facts.map(f=>`<li><b>${f[0]}</b><span>${f[1]}</span></li>`).join('');
+  document.querySelectorAll('.scenario').forEach(b=>b.setAttribute('aria-pressed', b.dataset.id===s.id));
+  const n = Math.min(s.years, 6), ticks = [];
+  for (let i=0;i<=n;i++) ticks.push(s.id==='poverty'?`age ${Math.round(i*s.years/n)}`: s.years<=2?`m${Math.round(i*s.years*12/n)}`:`y${Math.round(i*s.years/n)}`);
+  $('ticks').innerHTML = ticks.map(x=>`<span>${x}</span>`).join('');
+  lastStage = null; apply(0); updateText();
+}
+$('scenarios').innerHTML = SCENARIOS.map(s=>`<button class="scenario" data-id="${s.id}" aria-pressed="false"><div class="n">${s.name}</div><div class="m"><span>${s.years} ${s.years===1?'yr':'yrs'}</span><span class="badge ${s.evidence}">${s.evidence} evidence</span></div></button>`).join('');
+$('scenarios').addEventListener('click', e=>{ const b=e.target.closest('.scenario'); if (b) setScenario(SCENARIOS.find(s=>s.id===b.dataset.id)); });
+$('range').addEventListener('input', e=>{ t = e.target.value/1000; playing=false; $('btnPlay').textContent='Play'; apply(t); updateText(); });
+$('btnPlay').onclick = ()=>{ if (t>=1) t=0; playing=!playing; $('btnPlay').textContent = playing?'Pause':'Play'; };
+$('btnRotate').onclick = e=>{ controls.autoRotate = !controls.autoRotate; e.target.setAttribute('aria-pressed', controls.autoRotate); };
+controls.autoRotate = true; controls.autoRotateSpeed = 1.1;
+$('btnSection').onclick = e=>{ section=!section; e.target.setAttribute('aria-pressed', section); };
+$('btnCompare').onclick = e=>{ compare=!compare; e.target.setAttribute('aria-pressed', compare); $('lblL').style.display = $('lblR').style.display = compare?'block':'none'; };
+
+// Recording → .webm (convert to GIF with ffmpeg: ffmpeg -i in.webm -vf "fps=15,scale=720:-1" out.gif)
+let recorder=null, chunks=[];
+$('btnRecord').onclick = ()=>{
+  if (recorder){ recorder.stop(); return; }
+  const stream = renderer.domElement.captureStream(30);
+  recorder = new MediaRecorder(stream, { mimeType: MediaRecorder.isTypeSupported('video/webm;codecs=vp9') ? 'video/webm;codecs=vp9' : 'video/webm', videoBitsPerSecond: 8_000_000 });
+  chunks=[]; recorder.ondataavailable = e=>chunks.push(e.data);
+  recorder.onstop = ()=>{ const url = URL.createObjectURL(new Blob(chunks,{type:'video/webm'})); const a=document.createElement('a'); a.href=url; a.download=`${scenario.id}-${scenario.years}y.webm`; a.click(); recorder=null; $('btnRecord').textContent='Record video'; $('recStatus').textContent='Saved as .webm'; };
+  t=0; playing=true; $('btnPlay').textContent='Pause'; recorder.start(); $('btnRecord').textContent='Stop recording'; $('recStatus').textContent='Recording…';
+};
+
+// ---------- Loop ----------
+function resize(){ const w=stage.clientWidth, h=stage.clientHeight; renderer.setSize(w,h); camera.aspect=w/h; camera.updateProjectionMatrix(); }
+addEventListener('resize', resize); resize();
+const DURATION = 12; let last = performance.now();
+const _q = new THREE.Quaternion(), _p = new THREE.Vector3(), _n = new THREE.Vector3();
+function frame(now){
+  const dt = (now-last)/1000; last = now;
+  uniforms.uTime.value = now/1000;
+  if (playing){ t = Math.min(1, t + dt/DURATION); $('range').value = t*1000; apply(t); updateText(); if (hovered) setHover(hovered); if (t>=1){ playing=false; $('btnPlay').textContent='Replay'; if (recorder) setTimeout(()=>recorder&&recorder.stop(), 600); } }
+  controls.update();
+
+  // Mid-sagittal cut that follows the model instead of sweeping through it as it rotates
+  if (section){ pivot.getWorldQuaternion(_q); pivot.getWorldPosition(_p); _n.set(0,0,1).applyQuaternion(_q); clip.setFromNormalAndCoplanarPoint(_n, _p); }
+  else { clip.normal.set(0,0,1); clip.constant = 1e6; }
+
+  const sz = renderer.getSize(new THREE.Vector2()); const w = sz.x, h = sz.y;   // CSS pixels; setViewport/setScissor apply pixelRatio themselves
+  if (compare){
+    renderer.setScissorTest(true);
+    const now_ = stateAt(t), base = stateAt(0);
+    applyUniforms(base); renderer.setViewport(0,0,w,h); renderer.setScissor(0,0,w/2,h); renderer.render(scene, camera);
+    applyUniforms(now_); renderer.setScissor(w/2,0,w/2,h); renderer.render(scene, camera);
+    renderer.setScissorTest(false);
+  } else {
+    renderer.setViewport(0,0,w,h); renderer.render(scene, camera);
+  }
+  placeAnchors(w, h);
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
