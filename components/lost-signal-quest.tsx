@@ -53,6 +53,9 @@ export function LostSignalQuest({
   const [bridgeReady, setBridgeReady] = useState(false);
   const [bridgeFailed, setBridgeFailed] = useState(false);
   const [parentOpen, setParentOpen] = useState(false);
+  const [parentGateOpen, setParentGateOpen] = useState(false);
+  const [parentPinAttempt, setParentPinAttempt] = useState("");
+  const [parentPinError, setParentPinError] = useState(false);
   const [atlasOpen, setAtlasOpen] = useState(false);
   const iframeRef = useRef<HTMLIFrameElement>(null);
   const nonce = useMemo(() => crypto.randomUUID(), []);
@@ -159,6 +162,23 @@ export function LostSignalQuest({
     setNoriText(hints[next - 1]);
   };
 
+  const replayNori = () => {
+    if (!("speechSynthesis" in window) || !("SpeechSynthesisUtterance" in window)) return;
+    window.speechSynthesis.cancel();
+    window.speechSynthesis.speak(new SpeechSynthesisUtterance(noriText));
+  };
+
+  const openParentSummary = () => {
+    if (parentPinAttempt !== parentPin) {
+      setParentPinError(true);
+      return;
+    }
+    setParentPinAttempt("");
+    setParentPinError(false);
+    setParentGateOpen(false);
+    setParentOpen(true);
+  };
+
   if (atlasOpen) {
     return <main className="quest-shell atlas-unlocked"><iframe className="brain-primer-frame" src="/brain-primer/index.html" title="Unlocked Brain Atlas" allow="fullscreen; xr-spatial-tracking" /><button className="quest-back" onClick={() => setAtlasOpen(false)}><X size={16} /> Back to discoveries</button></main>;
   }
@@ -168,7 +188,7 @@ export function LostSignalQuest({
       <header className="quest-header">
         <button className="quest-brand" onClick={onExit}><Brain size={18} /><span>The Living Atelier</span></button>
         <div className="quest-progress" aria-label={`Quest step ${STEP_NUMBER[phase]} of 7`}><span style={{ width: `${(STEP_NUMBER[phase] / 7) * 100}%` }} /></div>
-        <button className="quest-parent-button" onClick={() => { const supplied = window.prompt("Parent PIN"); if (supplied === parentPin) setParentOpen(true); }}><LockKeyhole size={15} /> Parent</button>
+        <button className="quest-parent-button" onClick={() => { setParentPinError(false); setParentGateOpen(true); }}><LockKeyhole size={15} /> Parent</button>
       </header>
       {audienceMode === "adult_demo" && <div className="adult-mode-banner"><FlaskConical size={14} /> Adult demonstration mode · no learner mastery updates</div>}
 
@@ -206,7 +226,8 @@ export function LostSignalQuest({
         </div>}
       </section>
 
-      <footer className="quest-accessibility"><button onClick={() => speechSynthesis.speak(new SpeechSynthesisUtterance(noriText))}><Volume2 size={15} /> Replay</button><span><Mic size={13} /> Voice listens only after a tap</span><span><ShieldCheck size={13} /> {audienceMode === "child_safe" ? "Runloop open models only" : "Adult demo routing"}</span></footer>
+      <footer className="quest-accessibility"><button onClick={replayNori}><Volume2 size={15} /> Replay</button><span><Mic size={13} /> Voice listens only after a tap</span><span><ShieldCheck size={13} /> {audienceMode === "child_safe" ? "Runloop open models only" : "Adult demo routing"}</span></footer>
+      {parentGateOpen && <div className="parent-overlay" role="dialog" aria-modal="true" aria-labelledby="parent-gate-title" onMouseDown={(event) => { if (event.target === event.currentTarget) setParentGateOpen(false); }}><section className="parent-pin-gate"><header><div><small>Grown-ups only</small><h2 id="parent-gate-title">Open the parent summary</h2></div><button aria-label="Close parent access" onClick={() => setParentGateOpen(false)}><X size={18} /></button></header><p>Enter the parent PIN chosen at the start of this session.</p><label htmlFor="parent-pin-attempt">Parent PIN</label><input id="parent-pin-attempt" inputMode="numeric" autoFocus value={parentPinAttempt} onChange={(event) => { setParentPinAttempt(event.target.value); setParentPinError(false); }} onKeyDown={(event) => { if (event.key === "Enter") openParentSummary(); }} aria-invalid={parentPinError} aria-describedby={parentPinError ? "parent-pin-error" : undefined} />{parentPinError && <span id="parent-pin-error" className="parent-pin-error" role="alert">That PIN did not match. Try again.</span>}<div className="parent-pin-actions"><button className="quiet-action" onClick={() => setParentGateOpen(false)}>Cancel</button><button className="quest-primary" onClick={openParentSummary} disabled={!parentPinAttempt}>Open summary <ArrowRight size={16} /></button></div></section></div>}
       {parentOpen && <EvidenceSummary childName={childName} completed={phase === "complete"} hintLevel={hintLevel} revised={reflection.trim().length > 0} onClose={() => setParentOpen(false)} />}
     </main>
   );

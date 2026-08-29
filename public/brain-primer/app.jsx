@@ -217,6 +217,7 @@ const NoriLesson = React.forwardRef(function NoriLesson({ onView, onState }, ref
 function App() {
   const [t, setTweak] = useTweaks(TWEAK_DEFAULTS);
   const mobile = useIsMobile();
+  const questEmbed = React.useMemo(() => new URLSearchParams(window.location.search).get('embed') === 'quest', []);
   const nodes = window.BRAIN.nodes;
   const cats = window.BRAIN.categories;
   const PAL = window.BRAIN.palette;
@@ -679,7 +680,7 @@ function App() {
   const copyShareLink = async () => {
     const url = buildShareUrl();
     try { await navigator.clipboard.writeText(url); flash('Link copied to clipboard'); }
-    catch (e) { window.prompt('Copy this link', url); }
+    catch (e) { flash('Copy unavailable in this browser'); }
   };
 
   // restore state from a shared link (once, on mount). The deep-linked structure is
@@ -733,16 +734,16 @@ function App() {
     <React.Fragment>
       <div className="stage" />
       <canvas ref={canvasRef} className="three" />
-      <PencilLayer onReveal={() => applyPreset(PRESETS.find(p => p.id === 'deep'))} />
-      <NoriGuide selected={selNode} lesson={noriLesson} onStartJourney={() => noriLessonRef.current && noriLessonRef.current.start()} />
-      <NoriLesson ref={noriLessonRef} onView={(id) => applyPreset(PRESETS.find(p => p.id === id))} onState={setNoriLesson} />
+      {!questEmbed && <PencilLayer onReveal={() => applyPreset(PRESETS.find(p => p.id === 'deep'))} />}
+      {!questEmbed && <NoriGuide selected={selNode} lesson={noriLesson} onStartJourney={() => noriLessonRef.current && noriLessonRef.current.start()} />}
+      {!questEmbed && <NoriLesson ref={noriLessonRef} onView={(id) => applyPreset(PRESETS.find(p => p.id === id))} onState={setNoriLesson} />}
 
       {/* corner toolbar: save poster · credits · shuffle palette · subsystem key */}
-      <Legend groups={groups} layerOn={layerOn} onPoster={savePoster} posterBusy={posterBusy} onCopyLink={copyShareLink} onZoom={zoom} mobile={mobile}
+      {!questEmbed && <Legend groups={groups} layerOn={layerOn} onPoster={savePoster} posterBusy={posterBusy} onCopyLink={copyShareLink} onZoom={zoom} mobile={mobile}
         autorotate={t.autorotate} onToggleSpin={() => setTweak('autorotate', !t.autorotate)}
-        vrSupported={vrSupported} vrActive={vrActive} onEnterVR={enterVR} onExitVR={exitVR} />
+        vrSupported={vrSupported} vrActive={vrActive} onEnterVR={enterVR} onExitVR={exitVR} />}
 
-      {hint && consent && !mobile && (
+      {!questEmbed && hint && consent && !mobile && (
         <div className="pop" style={{ position: 'absolute', bottom: 18, left: '50%', transform: 'translateX(-50%)', zIndex: 12,
           display: 'flex', alignItems: 'center', gap: 8, padding: '8px 14px', borderRadius: 99,
           background: 'rgba(8,11,18,0.55)', color: 'var(--on-stage)', fontSize: 12.5, fontWeight: 500, backdropFilter: 'blur(8px)',
@@ -752,7 +753,7 @@ function App() {
         </div>
       )}
 
-      <ControlPanel
+      {!questEmbed && <ControlPanel
         mode={mode} setMode={switchMode}
         activeSystem={activeSystem} onStartSystem={startSystem}
         completedSet={completed} onOpenLesson={openLesson}
@@ -771,42 +772,42 @@ function App() {
         isolated={!!isolatedIds} onClearIsolate={clearIsolate}
         pos={pos} setPos={setPos} collapsed={collapsed} setCollapsed={setCollapsed}
         q={q} mobile={mobile}
-      />
+      />}
 
-      <SelectionCard node={selNode} color={selNode ? PAL[selNode.category] : null}
+      {!questEmbed && <SelectionCard node={selNode} color={selNode ? PAL[selNode.category] : null}
         catLabel={selNode ? cats[selNode.category].label : ''} description={description} related={related}
         lessons={selNode ? window.SYS.lessonsForLabel(selNode.label) : []}
         onOpenLesson={(id) => { setSelectedId(null); openLesson(id); }}
         onSelect={selectNode} onRelated={focusNode} onFocus={toggleFocus} onIsolate={isolateNode} onClose={() => setSelectedId(null)}
-        isolated={!!isolatedIds} focused={selNode && focusedId === selNode.id} onClearIsolate={clearIsolate} mobile={mobile} />
+        isolated={!!isolatedIds} focused={selNode && focusedId === selNode.id} onClearIsolate={clearIsolate} mobile={mobile} />}
 
       {/* SYSTEMS narration (free stepping) */}
-      {activeSystem && !lesson && (
+      {!questEmbed && activeSystem && !lesson && (
         <NarrationCard sys={window.SYS.SYSTEMS.find(s => s.id === activeSystem)} idx={sysStep} setIdx={setSysStep}
           playing={sysPlaying} setPlaying={setSysPlaying} onClose={closeSystem} onSelectNode={selectNode} isLesson={false} mobile={mobile} />
       )}
 
       {/* LESSON player chrome */}
-      {lesson && phase === 'intro' && <LessonIntro lesson={lesson} onBegin={beginLesson} onClose={closeLesson} mobile={mobile} />}
-      {lesson && phase === 'playing' && (
+      {!questEmbed && lesson && phase === 'intro' && <LessonIntro lesson={lesson} onBegin={beginLesson} onClose={closeLesson} mobile={mobile} />}
+      {!questEmbed && lesson && phase === 'playing' && (
         <NarrationCard sys={window.SYS.SYSTEMS.find(s => s.id === lessonSysId)} idx={lessonStep} setIdx={setLessonStep}
           playing={lessonPlaying} setPlaying={setLessonPlaying} onClose={closeLesson} onSelectNode={selectNode}
           isLesson={true} lessonTitle={lesson.title} onFinish={finishStages} mobile={mobile} />
       )}
-      {lesson && phase === 'quiz' && (
+      {!questEmbed && lesson && phase === 'quiz' && (
         <LessonQuiz lesson={lesson} quiz={quizSet} qIdx={qIdx} setQIdx={setQIdx} answers={answers} setAnswers={setAnswers}
           onFinish={completeLesson} pickFromStage={quizPickRef} mobile={mobile} />
       )}
-      {lesson && phase === 'done' && (
+      {!questEmbed && lesson && phase === 'done' && (
         <LessonComplete lesson={lesson} score={quizSet.reduce((a, q, i) => a + (answers[i] === q.answer ? 1 : 0), 0)}
           total={quizSet.length} tally={quizTally} bankSize={lesson.quiz ? lesson.quiz.length : 0}
           onMore={moreQuestions} onReplay={replayLesson} onClose={closeLesson} onShare={copyShareLink} mobile={mobile} />
       )}
 
-      <Toast msg={toast} />
+      {!questEmbed && <Toast msg={toast} />}
 
       {/* hover tooltip */}
-      {hoverNode && !selNode && (
+      {!questEmbed && hoverNode && !selNode && (
         <div style={{ position: 'absolute', top: 16, left: '50%', transform: 'translateX(-50%)', zIndex: 14,
           display: 'flex', alignItems: 'center', gap: 8, padding: '7px 13px', borderRadius: 99,
           background: 'rgba(8,11,18,0.6)', color: 'var(--on-stage)', fontSize: 12.5, fontWeight: 600, backdropFilter: 'blur(8px)',
@@ -815,7 +816,7 @@ function App() {
         </div>
       )}
 
-      <TweaksPanel>
+      {!questEmbed && <TweaksPanel>
         <TweakSection label="Appearance" />
         <TweakColor label="Accent" value={t.accent} options={['#3A66FF', '#12B5C9', '#7C5CFF', '#F0556B', '#1F9E63']} onChange={v => setTweak('accent', v)} />
         <TweakRadio label="Stage" value={t.stage} options={['deep blue', 'charcoal', 'clinical']} onChange={v => setTweak('stage', v)} />
@@ -823,7 +824,7 @@ function App() {
         <TweakSection label="Specimen" />
         <TweakToggle label="Idle auto-rotate" value={t.autorotate} onChange={v => setTweak('autorotate', v)} />
         <TweakSlider label="Specimen glow" value={t.glow} min={0.8} max={1.4} step={0.02} unit="×" onChange={v => setTweak('glow', v)} />
-      </TweaksPanel>
+      </TweaksPanel>}
     </React.Fragment>
   );
 }
