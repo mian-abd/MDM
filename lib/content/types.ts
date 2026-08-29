@@ -179,13 +179,26 @@ export type WorldMemory = z.infer<typeof worldMemorySchema>;
 
 export const modelRegistryEntrySchema = z.object({
   id: z.string(),
-  role: z.enum(["vision-tutor", "speech-recognition", "speech-synthesis", "safety"]),
+  manifestId: z.string(),
+  role: z.enum(["tutor", "vision", "speech-recognition", "speech-synthesis", "safety", "forge-retrieval"]),
   runtime: z.string(),
   revision: z.string(),
   quantization: z.string().nullable(),
   license: z.string(),
   executionProfile: z.enum(["cpu-32gb", "gpu-32gb", "hosted-fallback"]),
   source: z.string().url(),
+  sha256: z.string().nullable(),
+  configured: z.boolean(),
+  downloaded: z.boolean(),
+  loaded: z.boolean(),
+  warmed: z.boolean(),
+  healthy: z.boolean(),
+  contextLimit: z.number().int().positive().nullable(),
+  generationLimit: z.number().int().positive().nullable(),
+  lastSuccessfulInference: z.string().nullable(),
+  measuredLatencyMs: z.number().nonnegative().nullable(),
+  benchmarkVersion: z.string(),
+  status: z.enum(["champion", "challenger"]),
 });
 
 export type ModelRegistryEntry = z.infer<typeof modelRegistryEntrySchema>;

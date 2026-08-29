@@ -4,6 +4,15 @@ declare namespace Cloudflare {
     FILES?: R2Bucket;
     OPENAI_API_KEY?: string;
     OPENAI_TUTOR_MODEL?: string;
+    OPENAI_ADULT_DEMO_MODEL?: string;
+    OPENAI_GATEWAY_BASE_URL?: string;
+    REFLEX_API_KEY?: string;
+    REFLEX_BASE_URL?: string;
+    REFLEX_ORGANIZATION_ID?: string;
+    REFLEX_PERSONA_ID?: string;
+    REFLEX_AGENT_TYPE?: string;
+    REFLEX_MODEL?: string;
+    REFLEX_BLUEPRINT_ID?: string;
     OPENAI_VISION_MODEL?: string;
     OPENAI_REALTIME_MODEL?: string;
     RUNLOOP_API_KEY?: string;

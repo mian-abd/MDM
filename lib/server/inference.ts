@@ -39,7 +39,7 @@ export async function runloopHealth() {
       timeoutMs("RUNLOOP_HEALTH_TIMEOUT_MS", 1000),
     );
     if (!response.ok) return { configured: true, ready: false, profile: null };
-    const payload = (await response.json()) as { profile?: string; models?: string[] };
+    const payload = (await response.json()) as { profile?: string; models?: unknown[] };
     return { configured: true, ready: true, profile: payload.profile ?? "auto", models: payload.models ?? [] };
   } catch {
     return { configured: true, ready: false, profile: null };
@@ -132,6 +132,32 @@ export async function runloopSpeak(text: string) {
     }, 30_000);
     if (!response.ok || !response.headers.get("content-type")?.startsWith("audio/")) return null;
     return await response.arrayBuffer();
+  } catch {
+    return null;
+  }
+}
+
+const moderationSchema = z.object({
+  allowed: z.boolean(),
+  severity: z.enum(["none", "low", "medium", "high"]).catch("none"),
+  categories: z.array(z.string()).default([]),
+  model: z.string().optional(),
+});
+
+export async function runloopModerate(text: string) {
+  const baseUrl = readSecret("RUNLOOP_INFERENCE_URL")?.replace(/\/$/, "");
+  const token = readSecret("RUNLOOP_INFERENCE_TOKEN");
+  const gatewayToken = readSecret("RUNLOOP_INFERENCE_GATEWAY_TOKEN");
+  if (!baseUrl || !token || !gatewayToken) return null;
+  try {
+    const response = await timedFetch(`${baseUrl}/v1/moderate`, {
+      method: "POST",
+      headers: { authorization: `Bearer ${token}`, "x-atelier-gateway-token": gatewayToken, "content-type": "application/json" },
+      body: JSON.stringify({ text }),
+    }, timeoutMs("RUNLOOP_TUTOR_TIMEOUT_MS", 8000));
+    if (!response.ok) return null;
+    const parsed = moderationSchema.safeParse(await response.json());
+    return parsed.success ? parsed.data : null;
   } catch {
     return null;
   }

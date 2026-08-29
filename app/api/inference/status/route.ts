@@ -6,6 +6,6 @@ export async function GET() {
   return NextResponse.json({
     provider: "runloop-open-models",
     ...health,
-    fallback: "hosted-then-deterministic",
+    fallback: "audience-policy-dependent-then-deterministic",
   });
 }

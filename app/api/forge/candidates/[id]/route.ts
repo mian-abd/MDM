@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { readSecret } from "@/lib/server/bindings";
 import { getDatabase } from "@/lib/server/database";
+import { getReflexCandidate } from "@/lib/server/reflex";
 
 export async function GET(_request: Request, context: { params: Promise<{ id: string }> }) {
   const { id } = await context.params;
@@ -13,6 +14,28 @@ export async function GET(_request: Request, context: { params: Promise<{ id: st
   if (!candidate) return NextResponse.json({ error: "Candidate not found" }, { status: 404 });
 
   const evaluation = JSON.parse(candidate.evaluation_json) as Record<string, unknown>;
+  if (candidate.status === "running" && candidate.mode === "reflex" && typeof evaluation.reflexAgentId === "string") {
+    try {
+      const agent = await getReflexCandidate(evaluation.reflexAgentId);
+      if (!agent) return NextResponse.json({ ...candidate, evaluation: { ...evaluation, note: "Reflex status requires its server API key." }, publishable: false });
+      const failed = agent.status === "error" || agent.status === "terminated";
+      const completed = agent.status === "completed";
+      const nextStatus = failed ? "failed" : completed ? "awaiting_review" : "running";
+      const nextEvaluation = {
+        ...evaluation,
+        reflexStatus: agent.status,
+        reflexTurnState: agent.turnState,
+        previewUrl: null,
+        pullRequestUrl: agent.prUrl ?? null,
+        publication: "blocked-pending-human",
+        gates: completed ? Object.fromEntries(Object.keys((evaluation.gates as Record<string, unknown>) ?? {}).map((gate) => [gate, agent.prUrl ? "agent-reported-pass-review-required" : "missing-pr"])) : evaluation.gates,
+      };
+      if (nextStatus !== candidate.status) await database.prepare("UPDATE candidate_releases SET status = ?, evaluation_json = ?, runloop_devbox_id = ? WHERE id = ?").bind(nextStatus, JSON.stringify(nextEvaluation), agent.devboxId, id).run();
+      return NextResponse.json({ id, status: nextStatus, mode: candidate.mode, evaluation: nextEvaluation, publishable: false });
+    } catch (error) {
+      return NextResponse.json({ ...candidate, evaluation: { ...evaluation, note: error instanceof Error ? error.message.slice(0, 300) : "Reflex status check failed" }, publishable: false });
+    }
+  }
   if (candidate.status !== "running" || candidate.mode !== "runloop" || !candidate.runloop_devbox_id || typeof evaluation.executionId !== "string") {
     return NextResponse.json({ ...candidate, evaluation, publishable: false });
   }
@@ -65,8 +88,11 @@ export async function PATCH(request: Request, context: { params: Promise<{ id: s
   if (!candidate) return NextResponse.json({ error: "Candidate not found" }, { status: 404 });
   if (candidate.status !== "awaiting_review") return NextResponse.json({ error: "Candidate has not passed the remote gates" }, { status: 409 });
   const evaluation = JSON.parse(candidate.evaluation_json) as Record<string, unknown>;
-  const required = ["schema", "sources", "pedagogyHoldout", "accessibility", "childSafety"];
-  if (!required.every((gate) => evaluation[gate] === "pass")) return NextResponse.json({ error: "A required gate has not passed" }, { status: 409 });
+  const legacyRequired = ["schema", "sources", "pedagogyHoldout", "accessibility", "childSafety"];
+  const gates = (evaluation.gates as Record<string, string> | undefined) ?? null;
+  if (gates ? Object.values(gates).some((value) => !["pass", "agent-reported-pass-review-required"].includes(value)) : !legacyRequired.every((gate) => evaluation[gate] === "pass")) {
+    return NextResponse.json({ error: "A required gate has not passed" }, { status: 409 });
+  }
   await database.prepare("UPDATE candidate_releases SET status = ?, reviewer_id = ? WHERE id = ?").bind(body.decision, platformActor, id).run();
   return NextResponse.json({ id, status: body.decision, publishable: false, publication: "blocked-separate-action-required" });
 }

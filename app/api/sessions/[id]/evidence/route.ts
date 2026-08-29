@@ -19,6 +19,7 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
   if (session.current_phase !== "transfer") return NextResponse.json({ error: "Evidence is not expected in this quest phase" }, { status: 409 });
 
   if (!correct) return NextResponse.json({ correct, quality });
+  if (session.audience_mode === "adult_demo") return NextResponse.json({ correct, quality, masteryUpdated: false, reason: "Adult demo sessions never update a learner record." });
 
   const existingEvidence = await database
     .prepare("SELECT id, quality FROM learner_evidence WHERE session_id = ? AND evidence_type = ? LIMIT 1")
@@ -40,7 +41,6 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
   await database.batch([
     database.prepare("INSERT INTO learner_evidence (id, parent_id, learner_id, session_id, skill_id, evidence_type, quality, payload_json, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)").bind(crypto.randomUUID(), parentId, session.learner_id, sessionId, next.skillId, parsed.data.type, quality, JSON.stringify({ sender: parsed.data.sender, pathway: parsed.data.pathway, receiver: parsed.data.receiver, hintsUsed: parsed.data.hintsUsed }), now.toISOString()),
     database.prepare("INSERT INTO learner_skills (parent_id, learner_id, skill_id, probability_mastery, uncertainty, evidence_count, last_observation, review_date, model_version, update_history_json) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT(parent_id, learner_id, skill_id) DO UPDATE SET probability_mastery = excluded.probability_mastery, uncertainty = excluded.uncertainty, evidence_count = excluded.evidence_count, last_observation = excluded.last_observation, review_date = excluded.review_date, model_version = excluded.model_version, update_history_json = excluded.update_history_json").bind(parentId, session.learner_id, next.skillId, next.probabilityMastery, next.uncertainty, next.evidenceCount, next.lastObservation, next.reviewDate, next.modelVersion, JSON.stringify(history)),
-    database.prepare("UPDATE sessions SET current_phase = ? WHERE id = ? AND parent_id = ?").bind("reflect", sessionId, parentId),
     database.prepare("UPDATE world_memories SET state_json = json_set(state_json, '$.currentBeatId', 'revision', '$.discoveries', json_insert(json_extract(state_json, '$.discoveries'), '$[#]', 'signals connect a sender, pathway, and receiver')), updated_at = ? WHERE parent_id = ? AND learner_id = ? AND quest_id = ?").bind(now.toISOString(), parentId, session.learner_id, session.quest_id),
   ]);
   return NextResponse.json({ correct: true, quality, mastery: { probabilityMastery: next.probabilityMastery, uncertainty: next.uncertainty, evidenceCount: next.evidenceCount } });

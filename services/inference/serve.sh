@@ -12,5 +12,6 @@ for attempt in $(seq 1 30); do
   sleep 1
 done
 
+ollama pull "${TUTOR_MODEL:-hf.co/Qwen/Qwen3-4B-Instruct-2507-GGUF:Q4_K_M}"
 ollama pull "${VISION_MODEL:-qwen3-vl:4b-instruct-q4_K_M}"
 exec uvicorn app:app --host 0.0.0.0 --port 8080 --no-access-log --workers 1

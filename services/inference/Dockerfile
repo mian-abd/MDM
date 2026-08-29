@@ -20,7 +20,12 @@ RUN chmod 0555 serve.sh \
 
 ENV PYTHONUNBUFFERED=1 \
     OLLAMA_MODELS=/opt/living-atelier/models/ollama \
+    TUTOR_MODEL=hf.co/Qwen/Qwen3-4B-Instruct-2507-GGUF:Q4_K_M \
     VISION_MODEL=qwen3-vl:4b-instruct-q4_K_M \
+    ASR_MODEL=small.en \
+    TTS_MODEL=hexgrad/Kokoro-82M \
+    SAFETY_MODEL=Qwen/Qwen3Guard-Gen-0.6B \
+    PRELOAD_AUDIO_MODELS=1 \
     INFERENCE_PROFILE=cpu-32gb
 
 EXPOSE 8080

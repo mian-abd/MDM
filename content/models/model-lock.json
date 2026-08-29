@@ -8,8 +8,18 @@
   "profiles": {
     "cpu-32gb": [
       {
+        "id": "Qwen/Qwen3-4B-Instruct-2507",
+        "role": "tutor",
+        "runtime": "ollama-huggingface-gguf",
+        "revision": "resolve-during-blueprint-build",
+        "quantization": "Q4_K_M",
+        "license": "Apache-2.0",
+        "source": "https://huggingface.co/Qwen/Qwen3-4B-Instruct-2507",
+        "sha256": null
+      },
+      {
         "id": "qwen3-vl:4b-instruct-q4_K_M",
-        "role": "vision-tutor",
+        "role": "vision",
         "runtime": "ollama",
         "revision": "ollama-tag-ee4b975b58c1",
         "quantization": "Q4_K_M",
@@ -40,7 +50,7 @@
       {
         "id": "Qwen/Qwen3Guard-Gen-0.6B",
         "role": "safety",
-        "runtime": "transformers-cpu-on-demand",
+        "runtime": "transformers-cpu-prewarmed",
         "revision": "resolve-during-blueprint-build",
         "quantization": null,
         "license": "Apache-2.0",

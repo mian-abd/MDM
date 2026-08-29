@@ -338,6 +338,7 @@ function App() {
       autorotate: t.autorotate,
       onReady: () => setSceneReady(true),
       onPick: (id) => {
+        window.dispatchEvent(new CustomEvent('primer:region-selected', { detail: { id: id == null ? null : String(id) } }));
         // during a lesson "find this structure" question, a click answers it
         if (id != null && quizFindRef.current) {
           const key = quizFindRef.current.idToKey[id];

@@ -16,7 +16,7 @@ type ExcalidrawProps = {
   UIOptions?: Record<string, unknown>;
 };
 
-export function DrawingCanvas({ onEvidence }: { onEvidence: (evidence: CanvasEvidence) => void }) {
+export function DrawingCanvas({ onEvidence, backgroundDataUrl }: { onEvidence: (evidence: CanvasEvidence) => void; backgroundDataUrl?: string | null }) {
   const [Excalidraw, setExcalidraw] = useState<ComponentType<ExcalidrawProps> | null>(null);
   const [loadError, setLoadError] = useState(false);
   const [retryKey, setRetryKey] = useState(0);
@@ -83,7 +83,7 @@ export function DrawingCanvas({ onEvidence }: { onEvidence: (evidence: CanvasEvi
   }
 
   return (
-    <div className="drawing-canvas" aria-label="Drawing canvas">
+    <div className="drawing-canvas" aria-label="Drawing canvas" style={backgroundDataUrl ? { backgroundImage: `linear-gradient(rgba(255,250,240,.72),rgba(255,250,240,.72)),url(${backgroundDataUrl})`, backgroundSize: "cover", backgroundPosition: "center" } : undefined}>
       <Excalidraw
         initialData={initialData}
         UIOptions={uiOptions}

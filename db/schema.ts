@@ -15,8 +15,28 @@ export const sessions = sqliteTable("sessions", {
   questVersion: text("quest_version").notNull(),
   status: text("status").notNull(),
   currentPhase: text("current_phase").notNull().default("hook"),
+  currentStepId: text("current_step_id").notNull().default("hook"),
+  revision: integer("revision").notNull().default(0),
+  audienceMode: text("audience_mode").notNull().default("child_safe"),
+  accessibilityJson: text("accessibility_json").notNull().default("{}"),
   createdAt: text("created_at").notNull(),
   expiresAt: text("expires_at").notNull(),
+});
+
+export const decisionTelemetry = sqliteTable("decision_telemetry", {
+  id: text("id").primaryKey(),
+  sessionId: text("session_id").notNull(),
+  questVersion: text("quest_version").notNull(),
+  stepId: text("step_id").notNull(),
+  modelManifestId: text("model_manifest_id").notNull(),
+  confidenceBucket: text("confidence_bucket").notNull(),
+  hintLevel: integer("hint_level").notNull(),
+  fallbackReason: text("fallback_reason"),
+  providerClass: text("provider_class").notNull(),
+  authorizedToolsJson: text("authorized_tools_json").notNull(),
+  deniedToolsJson: text("denied_tools_json").notNull(),
+  latencyBucket: text("latency_bucket").notNull(),
+  createdAt: text("created_at").notNull(),
 });
 
 export const sessionEvents = sqliteTable("session_events", {

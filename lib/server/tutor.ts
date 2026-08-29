@@ -18,19 +18,21 @@ export function deterministicTutorMove(phase: QuestPhase) {
   return fallbackMoves[phase];
 }
 
-async function openAiTutorMove(phase: QuestPhase, observation: unknown): Promise<TutorMove | null> {
+async function openAiTutorMove(phase: QuestPhase, observation: unknown, safetyIdentifier: string): Promise<TutorMove | null> {
   const apiKey = readSecret("OPENAI_API_KEY");
-  const model = readSecret("OPENAI_TUTOR_MODEL");
-  if (!apiKey || !model) return null;
+  const model = readSecret("OPENAI_ADULT_DEMO_MODEL") ?? "gpt-5.6-luna";
+  if (!apiKey) return null;
   const step = lostBrainSignalQuest.steps.find((item) => item.phase === phase);
   if (!step) return null;
 
-  const response = await fetch("https://api.openai.com/v1/responses", {
+  const gatewayBase = (readSecret("OPENAI_GATEWAY_BASE_URL") ?? "https://api.openai.com/v1").replace(/\/$/, "");
+  const response = await fetch(`${gatewayBase}/responses`, {
     method: "POST",
     headers: { authorization: `Bearer ${apiKey}`, "content-type": "application/json" },
     body: JSON.stringify({
       model,
       store: false,
+      safety_identifier: safetyIdentifier,
       input: [
         {
           role: "system",
@@ -73,12 +75,16 @@ async function openAiTutorMove(phase: QuestPhase, observation: unknown): Promise
   return parsed.success ? parsed.data : null;
 }
 
-export async function providerTutorDecision(phase: QuestPhase, observation: unknown): Promise<InferenceDecision> {
+export async function providerTutorDecision(
+  phase: QuestPhase,
+  observation: unknown,
+  policy: { audienceMode: "child_safe" | "adult_demo"; safetyIdentifier: string },
+): Promise<InferenceDecision> {
   const runloop = await runloopTutorMove(phase, observation);
   if (runloop.move) return runloop;
-  if (readSecret("OPENAI_FALLBACK_ENABLED") === "0") return runloop;
+  if (policy.audienceMode === "child_safe" || readSecret("OPENAI_FALLBACK_ENABLED") === "0") return runloop;
   const started = Date.now();
-  const hosted = await openAiTutorMove(phase, observation).catch(() => null);
+  const hosted = await openAiTutorMove(phase, observation, policy.safetyIdentifier).catch(() => null);
   return {
     mode: hosted ? "hosted" : "deterministic",
     move: hosted,
@@ -88,5 +94,5 @@ export async function providerTutorDecision(phase: QuestPhase, observation: unkn
 }
 
 export async function providerTutorMove(phase: QuestPhase, observation: unknown): Promise<TutorMove | null> {
-  return (await providerTutorDecision(phase, observation)).move;
+  return (await providerTutorDecision(phase, observation, { audienceMode: "child_safe", safetyIdentifier: "legacy-child-safe" })).move;
 }
