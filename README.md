@@ -36,16 +36,6 @@ The merged interactive brain companion is bundled at `public/brain-primer/` and 
 
 - Structured tutor, canvas-analysis, realtime-capability, quest, parent, portfolio, and Forge endpoints.
 
-- A provider router that prefers a **Runloop-hosted open-model service**, can fall back to **OpenAI Responses** with `store: false`, and always retains a deterministic no-key path.
-
-- A CPU-oriented **Runloop inference service** for **Qwen3-VL 4B Q4**, faster-whisper `small.en`, **Kokoro 82M**, and deterministic moderation; every model remains a candidate until its provisioned revision and hash are locked.
-
-- **Reflex guardrails** that secure this child-focused learning experience through deterministic moderation, constrained workflows, structured response boundaries, and fixed policy gates. Reflex keeps tutor and agent behavior safely within the active quest and prevents unsafe or ungrounded interaction paths.
-
-- A **Runloop Forge + Axon** integration using the official TypeScript SDK, asynchronous executions, fixed gates, authenticated reviewer allowlisting, and **no self-publication**.
-
-- Fixed **content, safety, state-machine, retention, and mastery tests**.
-
 ## Run locally
 
 Requirements: Node 22.13 or later and pnpm.
@@ -82,7 +72,17 @@ The application stores no raw audio, full transcript, or unsaved canvas raster i
 
 ## Runloop Evolution Forge
 
-The forge is separate from the live tutor. It creates isolated candidates from aggregate gaps and produces review artifacts. A candidate begins as `running`; only the retrieved Runloop execution result may move it to `awaiting_review`. Remote execution requires:
+- A provider router that prefers a **Runloop-hosted open-model service**, can fall back to **OpenAI Responses** with `store: false`, and always retains a deterministic no-key path.
+
+- A CPU-oriented **Runloop inference service** for **Qwen3-VL 4B Q4**, faster-whisper `small.en`, **Kokoro 82M**, and deterministic moderation; every model remains a candidate until its provisioned revision and hash are locked.
+
+- **Reflex guardrails** that secure this child-focused learning experience through deterministic moderation, constrained workflows, structured response boundaries, and fixed policy gates. Reflex keeps tutor and agent behavior safely within the active quest and prevents unsafe or ungrounded interaction paths.
+
+- A **Runloop Forge + Axon** integration using the official TypeScript SDK, asynchronous executions, fixed gates, authenticated reviewer allowlisting, and **no self-publication**.
+
+- Fixed **content, safety, state-machine, retention, and mastery tests**.
+
+-The forge is separate from the live tutor. It creates isolated candidates from aggregate gaps and produces review artifacts. A candidate begins as `running`; only the retrieved Runloop execution result may move it to `awaiting_review`. Remote execution requires:
 
 ```text
 RUNLOOP_API_KEY
