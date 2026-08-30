@@ -23,4 +23,9 @@ describe("server-owned learning evidence", () => {
     const parsed = validateQuestEvent({ verb: "selected", object: "interest-path", result: { interestPath: "eye" }, questVersion: LOST_BRAIN_SIGNAL_VERSION });
     expect(parsed.success).toBe(true);
   });
+
+  it("accepts atlas organ visits but rejects invented organ identifiers", () => {
+    expect(validateQuestEvent({ verb: "interacted", object: "organ:pancreas", result: {}, questVersion: LOST_BRAIN_SIGNAL_VERSION }).success).toBe(true);
+    expect(validateQuestEvent({ verb: "interacted", object: "organ:unknown", result: {}, questVersion: LOST_BRAIN_SIGNAL_VERSION }).success).toBe(false);
+  });
 });

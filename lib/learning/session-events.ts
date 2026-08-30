@@ -24,7 +24,11 @@ export function validateQuestEvent(input: unknown) {
   const envelope = sessionEventSchema.safeParse(input);
   if (!envelope.success) return { success: false as const, error: envelope.error };
   if (envelope.data.verb === "validated" || envelope.data.object === "transfer-evidence") return { success: false as const, error: new Error("Server-only evidence") };
-  const resultSchema = envelope.data.verb === "interacted" && /^model-region:(sensory|pathway|control)$/.test(envelope.data.object)
+  const allowedInteraction = envelope.data.verb === "interacted" && (
+    /^model-region:(sensory|pathway|control)$/.test(envelope.data.object)
+    || /^organ:(brain|skin|heart|lungs|kidneys|intestine|eye|liver|pancreas)$/.test(envelope.data.object)
+  );
+  const resultSchema = allowedInteraction
     ? emptyResult
     : resultSchemas[`${envelope.data.verb}:${envelope.data.object}`];
   const result = resultSchema?.safeParse(envelope.data.result);

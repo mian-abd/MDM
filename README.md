@@ -2,7 +2,7 @@
 
 **A self-expanding, multimodal biology Primer for ages 8–11—built with Runloop Devboxes and a review-only Reflex evolution loop.**
 
-[Live prototype](https://living-atelier.corajg.chatgpt.site/) *(currently owner-only)* · [Hackathon pull request](https://github.com/mian-abd/MDM/pull/1) · [Runloop sponsor devbox](https://platform.runloop.ai/devboxes/dbx_34Fl9AkEbk0TKmauwd4LD) *(workspace access required)*
+[Public Runloop demo](https://3000-f9w4pzp63aax2obtqeqvray1bbkihibdrukointsozslupdvotf.tunnel.runloop.ai/) · [Sites mirror](https://living-atelier.corajg.chatgpt.site/) *(currently owner-only)* · [Hackathon pull request](https://github.com/mian-abd/MDM/pull/1) · [Runloop sponsor devbox](https://platform.runloop.ai/devboxes/dbx_34Fl9AkEbk0TKmauwd4LD) *(workspace access required)*
 
 MDM turns anatomy from a label atlas into a story the learner can change. In the complete **Lost Brain Signal** quest, a child predicts a route, draws over a brain snapshot, optionally explains aloud, tests the idea on an interactive 3D model, requests graduated clues, revises, and solves a transfer problem. Finishing the mystery unlocks a calm biology map with nine rotatable specimens plus Oxygen Relay and Fuel Journey concept previews.
 
@@ -12,28 +12,31 @@ The product thesis comes from the YC Primer vision: the system should learn from
 
 | Experience | Status | Evidence |
 |---|---|---|
-| Parent setup → child handoff → one-action quest | **Live** | `components/primer-atelier.tsx`, `components/lost-signal-quest.tsx` |
-| Drawing, typed response, push-to-talk, hints, 3D signal simulation, transfer, reflection | **Live** | Complete deterministic path works without an AI key |
-| Brain plus heart, lungs, liver, pancreas, intestine, kidneys, skin, and eyes | **Live** | Owner-approved GLB assets in `public/models` |
-| Parent PIN and evidence summary from quest or library | **Live** | Reports predictions, hint use, transfer, and revision—not time spent |
+| Parent setup → complete biology atelier | **Live on Runloop** | Public tunnel serves the reviewed MDM branch from the sponsor Devbox |
+| Brain plus heart, lungs, liver, pancreas, intestine, kidneys, skin, and eyes | **Live** | All nine worlds are visible immediately; owner-approved GLB assets live in `public/models` |
+| Explore / Systems / Learn interactions | **Live** | Rotatable models, hotspots, system sequences, short lessons, and quick checks |
+| Nori text, tap-to-talk, and selected ElevenLabs voice | **Live** | Server-side voice `s3TPKV1kjDlVtZbl4Ksh`; no API credential reaches the browser |
+| Parent PIN and private activity summary | **Live** | In-app PIN dialog; visits are explicitly activity, not proof of mastery |
+| Lost Brain Signal story engine | **Implemented, not the default route** | `components/primer-atelier.tsx`, `components/lost-signal-quest.tsx` |
+| Drawing, hints, signal simulation, transfer, and reflection | **Implemented, not the default route** | Deterministic story path remains in the repository for the next integrated release |
+| Runloop web build and public tunnel | **Live** | Linux lint, typecheck, 23 tests, and production build run on `dbx_34Fl9AkEbk0TKmauwd4LD` |
 | Runloop open-model gateway | **Implemented; deployment credentials required** | `services/inference`, `content/models/model-lock.json` |
-| Runloop isolated evaluation and Axon timeline | **Implemented; remote run not claimed** | `app/api/forge/candidates`, `forge/runloop` |
+| Runloop isolated evaluator contract and Axon timeline | **Implemented; model/Forge run not claimed** | `app/api/forge/candidates`, `forge/runloop` |
 | Reflex candidate launch and PR-only policy | **Implemented; remote session not claimed** | `lib/server/reflex.ts`, `@runloop/reflex-client` |
 | Autonomous quest publication | **Intentionally impossible** | Human review is a hard release boundary |
 
 See [Implementation Status](docs/IMPLEMENTATION-STATUS.md) for the exact live/scripted/next distinction.
 
-## The first 15 minutes
+## The current hackathon walkthrough
 
-1. A parent chooses Child Safe or Adult Demo, enters a nickname, and creates a local PIN.
-2. The child receives a quiet handoff: make a guess, test it, and change your mind.
-3. Pulse, a touch signal, is lost. The child draws or explains a possible route.
-4. Nori asks a confirming question instead of confidently grading ambiguous work.
-5. The child rotates the brain and plays a sensory-to-movement signal.
-6. A five-step hint ladder supports the child without immediately giving the answer.
-7. A rover challenge checks transfer of sender → pathway → receiver.
-8. The child reflects; the biology map unlocks.
-9. A parent can open the evidence view from the quest or any unlocked world.
+1. A parent enters a nickname and creates a four-digit local PIN.
+2. The child enters a complete biology atelier with nine body worlds visible immediately.
+3. The Brain world opens the full Brain Primer renderer.
+4. Heart, lungs, kidneys, intestine, eye, liver, pancreas, and skin open rotatable 3D specimen desks.
+5. **Explore** reveals structures; **Systems** turns an organ job into a sequence; **Learn** presents a short story and quick check.
+6. Nori can answer through text, explicit tap-to-talk, or the selected ElevenLabs narration voice.
+7. The parent button opens an in-app PIN challenge and a private, conservative activity summary.
+8. The repository’s Lost Brain Signal engine demonstrates the next product step: predict → test → revise → transfer.
 
 Only one primary child action is presented at a time. “Hook,” “diagnose,” “scaffold,” and other implementation terms never appear in the learner interface.
 
@@ -61,7 +64,7 @@ flowchart LR
 
 ### 1. Live open-model inference
 
-The sponsor Devbox supplies the CPU and memory needed to keep the hackathon model stack away from the child’s device. The application contains a separately deployable FastAPI gateway with independent queues and truthful readiness reporting:
+The sponsor Devbox currently hosts the public MDM web application and is the verified Linux build environment. It also supplies the CPU and memory intended for the separately deployable open-model gateway, whose adapters and truthful readiness reporting are in the repository:
 
 - `Qwen/Qwen3-4B-Instruct-2507` — short structured tutor decisions.
 - `Qwen/Qwen3-VL-4B-Instruct` Q4 — checkpoint-based drawing interpretation.
@@ -69,7 +72,7 @@ The sponsor Devbox supplies the CPU and memory needed to keep the hackathon mode
 - `Qwen/Qwen3Guard-Gen-0.6B` — input and proposed-output classification plus hard product rules.
 - `hexgrad/Kokoro-82M` — fixed-voice speech output.
 
-The lock file deliberately marks unresolved revisions and hashes as candidates. `GET /models` distinguishes configured, downloaded, loaded, warmed, and healthy; it never describes a configured model as running. Child Safe routing can use only this open-model service or deterministic fallback. Adult Demo may use a separately configured cloud fallback.
+The web deployment is live; the Qwen/Whisper/Guard/Kokoro stack is not yet claimed as downloaded or warm. The lock file deliberately marks unresolved revisions and hashes as candidates. `GET /models` distinguishes configured, downloaded, loaded, warmed, and healthy; it never describes a configured model as running. Child Safe routing can use only this open-model service or deterministic fallback. Adult Demo may use a separately configured cloud fallback.
 
 ### 2. Evolution Forge
 
@@ -93,7 +96,7 @@ RUNLOOP_BLUEPRINT_ID or RUNLOOP_FORGE_DEVBOX_ID
 RUNLOOP_WORKSPACE_DIR=/workspace/MDM
 ```
 
-No Runloop or Reflex credentials are committed or currently configured in the production Sites deployment. The Sites project is owner-only until the owner explicitly approves public sharing. The linked sponsor Devbox requires the sponsor workspace login; the GitHub repository is the portable source of truth a judge or Claude can inspect and clone.
+No Runloop, Reflex, or ElevenLabs credential is committed. The Runloop API was used from an authorized operator environment to sync, verify, and host the branch; the selected ElevenLabs key exists only in the Devbox’s ignored runtime environment file. The Sites project remains owner-only. The public Runloop tunnel is judge-accessible, while the GitHub repository remains the portable source of truth a judge or Claude can inspect and clone.
 
 ## Architecture and safety boundary
 
@@ -127,7 +130,7 @@ pnpm test
 pnpm build
 ```
 
-Optional provider variables are documented in `.env.example`. Never place child data or secrets in committed environment files. ElevenLabs is Adult Demo-only; Child Safe remains on Runloop/browser speech. The requested ElevenLabs library voice requires a paid API plan, so the app currently falls back safely when that provider returns `payment_required`.
+Optional provider variables are documented in `.env.example`. Never place child data or secrets in committed environment files. The selected ElevenLabs voice is live in the Runloop-hosted adult hackathon experience, and the browser voice remains a fallback. A child-production release must restore explicit Child Safe / Adult Demo routing before collecting real child turns.
 
 ## Repository map
 

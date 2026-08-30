@@ -7,9 +7,21 @@ This document separates implemented code from provisioned infrastructure. It is 
 - Shipping repository: <https://github.com/mian-abd/MDM>
 - Review branch/PR: <https://github.com/mian-abd/MDM/pull/1>
 - Runloop sponsor Devbox: <https://platform.runloop.ai/devboxes/dbx_34Fl9AkEbk0TKmauwd4LD> (requires access to the sponsor workspace)
+- Public Runloop-hosted application: <https://3000-f9w4pzp63aax2obtqeqvray1bbkihibdrukointsozslupdvotf.tunnel.runloop.ai/>
 - Sites prototype: <https://living-atelier.corajg.chatgpt.site/> (currently owner-only; public sharing requires explicit owner approval)
 
-The linked Devbox was shown as an 8-core x86 machine with 32 GB system memory. The screenshot showed 16 GB storage for that individual box. The repository’s inference Blueprint requests 64 GB custom storage, but this document does **not** claim that Blueprint has been provisioned. No `RUNLOOP_*` or `REFLEX_*` variables are configured in the Sites deployment as of this release.
+The linked Devbox is an 8-core x86 machine with 32 GB system memory. It now contains `/home/user/MDM`, checks out the shipping feature branch, passes Linux lint/typecheck/tests/build, and serves the application through the existing public port-3000 tunnel. The selected ElevenLabs secret is stored only in the ignored Devbox runtime environment; it is not committed. The repository’s inference Blueprint requests 64 GB custom storage, but this document does **not** claim that the open-model Blueprint has been provisioned. No `RUNLOOP_*` or `REFLEX_*` variables are configured in the Sites mirror.
+
+### What is running versus ready to provision
+
+| Layer | Current proof |
+|---|---|
+| MDM web application | **Running on Runloop** at the public tunnel above |
+| Runloop Linux verification | **Passed**: lint, typecheck, 23 tests, and production build |
+| ElevenLabs adult-demo narration | **Running** through the server route; selected voice returned HTTP 200 audio from the Devbox |
+| Open Qwen/Whisper/Guard/Kokoro gateway | **Implemented, not provisioned/warm** |
+| Reflex candidate session | **Implemented, not launched**; organization, persona, Blueprint, and authenticated reviewer configuration are still required |
+| Automated merge or publication | **Intentionally unavailable** |
 
 ## Why there are two Runloop loops
 
@@ -87,6 +99,6 @@ The strongest category demo is not “we put an LLM on a big machine.” It is t
 
 That loop is unusual because it treats product evolution as evaluated software/content, not as an unrestricted prompt writing directly into a child’s experience.
 
-## Known blocker
+## Remaining activation work
 
-The current environment has no Runloop or Reflex API credentials, and the Sites environment only contains the ElevenLabs configuration keys. Therefore this release can push code to GitHub and link the known sponsor Devbox, but it cannot truthfully claim a fresh remote Runloop execution or Reflex session. Once credentials are supplied server-side, the existing integration is the activation path.
+Runloop web hosting and Linux verification are active. The remaining blockers apply only to the open-model and Evolution Forge layers: model weights/revisions must be resolved and warmed, and Reflex still needs its organization, persona/model, Blueprint, reviewer identity, and GitHub branch authority. Until those immutable IDs and results are recorded, the submission should describe those two layers as implemented activation paths—not completed remote agent/model runs.

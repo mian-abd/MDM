@@ -2,40 +2,31 @@
 
 ## Before judges arrive
 
-- Open the [live prototype](https://living-atelier.corajg.chatgpt.site/) and verify the first screen.
+- Open the [public Runloop-hosted prototype](https://3000-f9w4pzp63aax2obtqeqvray1bbkihibdrukointsozslupdvotf.tunnel.runloop.ai/) and verify the first screen.
 - Keep the [MDM pull request](https://github.com/mian-abd/MDM/pull/1) and [Runloop Devbox](https://platform.runloop.ai/devboxes/dbx_34Fl9AkEbk0TKmauwd4LD) open in separate tabs.
-- Use **Adult Demo**. It never updates a real child record.
-- Keep the deterministic path available. Do not wait on a cold model during the three-minute story.
+- Use an adult judge role-playing the learner. Do not enter real child data.
+- Use the nine-world atlas as the live path; describe Lost Brain Signal as the implemented story engine being integrated next.
 
 ## 0:00–0:25 — The thesis
 
 “MDM is a biology Primer that does not start by telling a child facts. It asks them to build an idea, test it, change it, and prove transfer. Runloop lets us host private open models and safely evolve the content; Reflex proposes improvements, but humans remain the publisher.”
 
-Show the parent setup, choose Adult Demo, enter a nickname/PIN, and hand the device to the judge.
+Show the compact parent setup, enter a nickname/PIN, and hand the device to the judge.
 
 ## 0:25–1:35 — The learner loop
 
-1. On the quiet handoff, click **I’m ready to meet Pulse**.
-2. Explain that only one primary action appears at a time.
-3. Enter the drawing step; sketch an incomplete arrow and add a short explanation.
-4. Choose the skin sensor after Nori asks for confirmation.
-5. Play the 3D signal. Request a clue once to show graduated help.
-6. Solve the rover transfer with **Wire**.
-7. Reflect and restore Pulse.
+1. Show that all nine worlds are present immediately: brain, skin, heart, lungs, kidneys, intestine, eye, liver, and pancreas.
+2. Open the full Brain Primer, rotate it, and reveal a layer or structure.
+3. Switch to Heart, then Intestine or Pancreas, to prove the experience is one connected biology atelier rather than a brain-only demo.
+4. Use **Explore**, **Systems**, and **Learn** to show the reusable interaction grammar.
+5. Open Nori and press **Hear Nori**. The selected ElevenLabs voice is called from the Runloop-hosted server; the key never reaches the browser.
+6. Open **Parent**, intentionally show the in-app PIN challenge, and then reveal the conservative activity summary.
 
-Say: “The model can recommend a move, but code owns state, safety, hints, and evidence. If every model fails, this same quest still completes.”
+Say: “The live atlas proves the world and interaction library. The repository’s Lost Brain Signal engine adds predict, draw, test, revise, and transfer; code owns state, safety, hints, and evidence.”
 
 ## 1:35–2:05 — A world, not one brain demo
 
-Open the biology map. Show:
-
-- Oxygen Relay across lungs and heart.
-- Fuel Journey across intestine, liver, and pancreas.
-- The nine-model body library.
-
-Call these two items **concept previews**, not complete adaptive quests.
-
-Open **Parent**, enter the PIN, and point to prediction, hint, transfer, and revision evidence. Say: “We never turn clicks into a personality profile.”
+Show Heart and Lungs as the future Oxygen Relay pair, then Intestine, Liver, and Pancreas as the future Fuel Journey system. Call those cross-organ quests the next content layer, not finished adaptive quests. Say: “We record visits as activity, never as mastery or a personality profile.”
 
 ## 2:05–2:50 — The Runloop/Reflex category story
 
@@ -51,11 +42,11 @@ Show these files:
 - `app/api/forge/candidates/route.ts`
 - `forge/runloop/blueprint.json`
 
-If no remote execution is configured, say so: “The integration is implemented; sponsor credentials still need to be attached. This screen is the deterministic recovery path, not a fabricated remote result.”
+Point to the public tunnel and say: “This exact branch is built, tested, and hosted in the sponsor Devbox. The web workload is live. The Qwen model stack and Reflex candidate run are separately implemented activation paths; we are not pretending configured models are already warm.”
 
 ## 2:50–3:00 — Close
 
-“Today: one complete quest, two system previews, nine models, and a governed evolution architecture. Next: the Forge produces the first fully sourced biology quest candidate and proves that a Primer can grow without giving an agent the keys to a child’s education.”
+“Today: a public Runloop-hosted nine-world biology atelier, a server-side voice, a deterministic quest engine, and a governed evolution architecture. Next: the Forge produces the first fully sourced cross-organ quest candidate without giving an agent the keys to a child’s education.”
 
 ## Judge questions
 
