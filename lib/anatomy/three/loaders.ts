@@ -13,6 +13,9 @@ export type LoadedOrgan = {
   url: string;
   /** Hotspot space: the fitted model, centred on the origin, spanning FIT_SIZE. */
   pivot: THREE.Group;
+  /** A child transform reserved for gentle physiological motion and its overlays.
+   *  Keeping it below `pivot` means camera/intro animation never fights it. */
+  motionRoot: THREE.Group;
   meshes: THREE.Mesh[];
   mixer: THREE.AnimationMixer | null;
 };
@@ -82,7 +85,10 @@ export class AnatomyAssetManager {
     // so hotspot coordinates stay in the normalised FIT_SIZE space.
     const pivot = new THREE.Group();
     pivot.name = "organ-pivot";
-    pivot.add(model);
+    const motionRoot = new THREE.Group();
+    motionRoot.name = "organ-motion-root";
+    pivot.add(motionRoot);
+    motionRoot.add(model);
     pivot.rotation.set(0.05, -0.28, 0);
 
     const meshes: THREE.Mesh[] = [];
@@ -151,13 +157,16 @@ export class AnatomyAssetManager {
       gltf.animations.forEach((clip) => mixer?.clipAction(clip).play());
     }
 
-    return { url, pivot, meshes, mixer };
+    return { url, pivot, motionRoot, meshes, mixer };
   }
 
   /** Undoes viewer tools (wireframe, clipping, fade) before a cached organ returns. */
   private resetMaterials(organ: LoadedOrgan) {
     organ.pivot.rotation.set(0.05, -0.28, 0);
     organ.pivot.position.set(0, 0, 0);
+    organ.motionRoot.position.set(0, 0, 0);
+    organ.motionRoot.rotation.set(0, 0, 0);
+    organ.motionRoot.scale.set(1, 1, 1);
     organ.meshes.forEach((mesh) => {
       this.forEachMaterial(mesh, (material) => {
         material.transparent = false;

@@ -2,8 +2,10 @@ import * as THREE from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import gsap from "gsap";
 import type { Hotspot } from "../types";
+import type { OrganId } from "../structure";
 import { AnatomyAssetManager, type LoadedOrgan } from "./loaders";
 import { HotspotLayer } from "./hotspots";
+import { OrganLife } from "./living-overlay";
 
 type ViewerCallbacks = {
   onLoading: (loading: boolean, progress: number) => void;
@@ -34,6 +36,8 @@ export class AnatomyViewer {
   private callbacks: ViewerCallbacks;
   private container: HTMLElement;
   private organ: LoadedOrgan | null = null;
+  private life: OrganLife | null = null;
+  private livingEnabled = true;
   private plinth!: THREE.Mesh;
   private contactShadow!: THREE.Mesh;
 
@@ -244,7 +248,7 @@ export class AnatomyViewer {
     this.assets.prefetch(url);
   }
 
-  async setOrgan(modelUrl: string, hotspots: Hotspot[], accent: string) {
+  async setOrgan(modelUrl: string, hotspots: Hotspot[], accent: string, organId: OrganId) {
     const request = ++this.loadRequest;
     this.select(null);
     this.callbacks.onLoading(true, 0);
@@ -256,6 +260,8 @@ export class AnatomyViewer {
       this.fadeTween?.kill();
       this.fadeTween = null;
       this.setDepthPrepass(outgoing, false);
+      this.life?.dispose();
+      this.life = null;
       this.hotspots.clear();
       this.busy(0.8);
       await gsap.to(outgoing.pivot.scale, {
@@ -289,7 +295,9 @@ export class AnatomyViewer {
     organ.pivot.updateWorldMatrix(true, true);
 
     // Anchor the dots while the organ is still invisible, then play the intro.
-    this.hotspots.attach(organ.pivot, hotspots, organ.meshes);
+    this.life = new OrganLife(organId, hotspots, accent, organ.motionRoot);
+    this.life.setEnabled(this.livingEnabled);
+    this.hotspots.attach(organ.motionRoot, hotspots, organ.meshes);
     this.hotspots.setPixelSize(DOT_PIXELS, this.height, CAMERA_FOV);
     if (this.crossSection) this.applyClipping(true);
 
@@ -396,6 +404,7 @@ export class AnatomyViewer {
       this.assets.update(delta);
       this.dirty = true;
     }
+    if (this.life?.update(delta)) this.dirty = true;
     if (this.hoverProbe) this.resolveHover();
     if (!this.dirty && now >= this.busyUntil) return;
 
@@ -552,6 +561,7 @@ export class AnatomyViewer {
   private select(id: string | null) {
     if (this.selectedId === id) return;
     this.selectedId = id;
+    this.life?.setFocus(id);
     this.busy(0.4);
     const marker = this.hotspots.list.find((item) => item.hotspot.id === id);
     this.callbacks.onSelect(marker?.hotspot ?? null);
@@ -600,8 +610,15 @@ export class AnatomyViewer {
     this.dirty = true;
   }
 
+  setLiving(enabled: boolean) {
+    this.livingEnabled = enabled;
+    this.life?.setEnabled(enabled);
+    this.dirty = true;
+  }
+
   reset() {
     this.select(null);
+    this.life?.reset();
     this.tween(this.camera.position, { ...HOME_CAMERA, duration: 0.8, ease: "power3.out" });
     this.tween(this.controls.target, { ...HOME_TARGET, duration: 0.8, ease: "power3.out" });
     if (this.organ) this.tween(this.organ.pivot.rotation, { x: 0.05, y: -0.28, z: 0, duration: 0.8, ease: "power3.out" });
@@ -648,6 +665,7 @@ export class AnatomyViewer {
       material.clippingPlanes = planes;
       material.needsUpdate = true;
     });
+    this.life?.setClippingPlanes(planes);
     this.dirty = true;
   }
 
@@ -667,6 +685,8 @@ export class AnatomyViewer {
   dispose() {
     this.disposed = true;
     this.loadRequest += 1;
+    this.life?.dispose();
+    this.life = null;
     cancelAnimationFrame(this.frame);
     gsap.killTweensOf(this.camera.position);
     this.controls.removeEventListener("start", this.onControlStart);

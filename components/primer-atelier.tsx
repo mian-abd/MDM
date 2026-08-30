@@ -11,12 +11,13 @@ import {
   Compass,
   Eye,
   FlaskConical,
-  Layers3,
+  HeartPulse,
   LockKeyhole,
   MessageCircle,
   Mic,
+  PanelLeftClose,
+  PanelLeftOpen,
   Play,
-  Search,
   ShieldCheck,
   Sparkles,
   X,
@@ -139,6 +140,17 @@ const lessons: Record<BodyOrganId, Lesson> = {
   },
 };
 
+const livingGuides: Record<BodyOrganId, { title: string; body: string }> = {
+  heart: { title: "Follow a blood-cell trail", body: "A gentle heartbeat and colored trail make the blood loop easier to picture." },
+  lungs: { title: "Watch a slow breath", body: "The lungs gently expand while blue air-trails travel through the airways." },
+  kidneys: { title: "See the filter trail", body: "Little moving lights are an illustrated guide to blood filtering and fluid leaving." },
+  intestine: { title: "Follow food’s journey", body: "Warm moving lights trace an illustrated path from digestion to absorption." },
+  eyeball: { title: "Chase a light signal", body: "A small trail follows light from the front of the eye toward the optic nerve." },
+  liver: { title: "Watch the workshop glow", body: "Soft trails show an illustrated route for nutrients arriving to be processed." },
+  pancreas: { title: "Follow the helper trail", body: "Moving light shows an illustrated path through the pancreas and its duct." },
+  skin: { title: "Notice the tiny signal", body: "A gentle wave shows how a skin message can travel from the surface inward." },
+};
+
 const visibleOrgans: OrganId[] = ["brain", "skin", "heart", "lungs", "kidneys", "intestine", "eyeball", "liver", "pancreas"];
 
 type SceneTopic = { scene: CosmicTopic; label: string; request: string };
@@ -146,6 +158,7 @@ type TopicRoute = { kind: "organ"; organ: OrganId } | { kind: "scene"; scene: Co
 
 function routeTopic(request: string): TopicRoute {
   const words = request.toLowerCase();
+  if (/black ?hole|event horizon|singularity|accretion disk/.test(words)) return { kind: "scene", scene: "blackhole", label: "Black holes" };
   if (/rocket|spaceship|space ship|launch/.test(words)) return { kind: "scene", scene: "rocket", label: "Rockets" };
   if (/space|planet|moon|star|galaxy|solar system|astronomy|universe/.test(words)) return { kind: "scene", scene: "space", label: "Space" };
   if (/heart|cardiac/.test(words)) return { kind: "organ", organ: "heart" };
@@ -163,6 +176,7 @@ function routeTopic(request: string): TopicRoute {
 function sceneGuidance(topic: SceneTopic) {
   if (topic.scene === "space") return "Space is wonderfully big. Start by noticing how a planet turns, then ask what keeps worlds moving in an orbit.";
   if (topic.scene === "rocket") return "A rocket needs thrust to lift off, and it carries fuel so it can push exhaust in the opposite direction.";
+  if (topic.scene === "blackhole") return "A black hole is not a cosmic vacuum cleaner. Its gravity is powerful close up, and the bright ring is hot gas outside the event horizon.";
   return `I made a concept scene for “${topic.request}.” It is a place to ask and connect ideas, not a claim that this is an exact scientific 3D model.`;
 }
 
@@ -308,7 +322,7 @@ export function PrimerAtelier() {
     <main className="primer-atlas-shell">
       <header className="primer-topbar topic-enabled-topbar">
         <button className="primer-brand" onClick={() => chooseOrgan("brain")}><span><Brain size={20} /></span><div><strong>The Living Atelier</strong><small>Biology Primer</small></div></button>
-        <button className="world-picker" onClick={() => setOrganMenuOpen(!organMenuOpen)}>{sceneTopic ? <span className="world-picker-icon">{sceneTopic.scene === "rocket" ? "🚀" : sceneTopic.scene === "space" ? "✦" : "✧"}</span> : <img src={organ.thumbnail} alt="" />}<span><small>Exploring</small><strong>{activeWorldName}</strong></span><ChevronDown size={15} /></button>
+        <button className="world-picker" onClick={() => setOrganMenuOpen(!organMenuOpen)}>{sceneTopic ? <span className="world-picker-icon">{sceneTopic.scene === "rocket" ? "🚀" : sceneTopic.scene === "space" ? "✦" : sceneTopic.scene === "blackhole" ? "◉" : "✧"}</span> : <img src={organ.thumbnail} alt="" />}<span><small>Exploring</small><strong>{activeWorldName}</strong></span><ChevronDown size={15} /></button>
         <nav className="organ-dock" aria-label="Body worlds">
           {visibleOrgans.map((id) => {
             const item = organById[id];
@@ -316,11 +330,12 @@ export function PrimerAtelier() {
           })}
           <button className={sceneTopic?.scene === "space" ? "active topic-dock" : "topic-dock"} onClick={() => chooseScene({ scene: "space", label: "Space", request: "explore space" })} title="Explore space"><i>✦</i><span>Space</span></button>
           <button className={sceneTopic?.scene === "rocket" ? "active topic-dock" : "topic-dock"} onClick={() => chooseScene({ scene: "rocket", label: "Rockets", request: "explore rockets" })} title="Explore rockets"><i>🚀</i><span>Rockets</span></button>
+          <button className={sceneTopic?.scene === "blackhole" ? "active topic-dock" : "topic-dock"} onClick={() => chooseScene({ scene: "blackhole", label: "Black holes", request: "explore black holes" })} title="Explore black holes"><i>◉</i><span>Black holes</span></button>
         </nav>
         <button className="primer-parent" onClick={openParent}><LockKeyhole size={15} /><span>Parent</span></button>
       </header>
 
-      {organMenuOpen && <div className="mobile-world-menu">{visibleOrgans.map((id) => <button key={id} className={!sceneTopic && selected === id ? "active" : ""} onClick={() => chooseOrgan(id)}><img src={organById[id].thumbnail} alt="" /><span>{organById[id].name}</span></button>)}<button className={sceneTopic?.scene === "space" ? "active topic-menu-item" : "topic-menu-item"} onClick={() => chooseScene({ scene: "space", label: "Space", request: "explore space" })}><i>✦</i><span>Space</span></button><button className={sceneTopic?.scene === "rocket" ? "active topic-menu-item" : "topic-menu-item"} onClick={() => chooseScene({ scene: "rocket", label: "Rockets", request: "explore rockets" })}><i>🚀</i><span>Rockets</span></button></div>}
+      {organMenuOpen && <div className="mobile-world-menu">{visibleOrgans.map((id) => <button key={id} className={!sceneTopic && selected === id ? "active" : ""} onClick={() => chooseOrgan(id)}><img src={organById[id].thumbnail} alt="" /><span>{organById[id].name}</span></button>)}<button className={sceneTopic?.scene === "space" ? "active topic-menu-item" : "topic-menu-item"} onClick={() => chooseScene({ scene: "space", label: "Space", request: "explore space" })}><i>✦</i><span>Space</span></button><button className={sceneTopic?.scene === "rocket" ? "active topic-menu-item" : "topic-menu-item"} onClick={() => chooseScene({ scene: "rocket", label: "Rockets", request: "explore rockets" })}><i>🚀</i><span>Rockets</span></button><button className={sceneTopic?.scene === "blackhole" ? "active topic-menu-item" : "topic-menu-item"} onClick={() => chooseScene({ scene: "blackhole", label: "Black holes", request: "explore black holes" })}><i>◉</i><span>Black holes</span></button></div>}
 
       <section className="primer-stage">
         {sceneTopic ? (
@@ -360,6 +375,7 @@ function TopicHandoff({ childName, setChildName, onExplore }: { childName: strin
   const suggestions = [
     { label: "Explore space", icon: "✦" },
     { label: "Show me rockets", icon: "🚀" },
+    { label: "Show me a black hole", icon: "◉" },
     { label: "How does the heart work?", icon: "♥" },
     { label: "Take me inside the brain", icon: "◉" },
   ];
@@ -385,7 +401,7 @@ function OpenTopicWorld({ topic, noriText, question, setQuestion, onTranscript, 
   const isConcept = topic.scene === "concept";
   return <div className="open-topic-world">
     <TopicWorld topic={topic.scene} label={topic.label} request={topic.request} />
-    <aside className="topic-context-card glass-panel"><header><span>{topic.scene === "rocket" ? "🚀" : topic.scene === "space" ? "✦" : "✧"}</span><div><strong>{topic.label}</strong><small>{isConcept ? "A curiosity concept scene" : "A 3D learning world"}</small></div></header><p>{isConcept ? "Yaya can help you break this topic into questions. This visual is a concept map—not a scientific replica—until a verified model is added." : "Drag the scene, ask a question, and let Yaya guide the next curiosity step."}</p><div className="topic-context-tags"><span>{topic.scene === "space" ? "Planets · orbits · stars" : topic.scene === "rocket" ? "Thrust · fuel · launch" : "Question · connect · investigate"}</span></div></aside>
+    <aside className="topic-context-card glass-panel"><header><span>{topic.scene === "rocket" ? "🚀" : topic.scene === "space" ? "✦" : topic.scene === "blackhole" ? "◉" : "✧"}</span><div><strong>{topic.label}</strong><small>{isConcept ? "A curiosity concept scene" : "A 3D learning world"}</small></div></header><p>{isConcept ? "Yaya can help you break this topic into questions. This visual is a concept map—not a scientific replica—until a verified model is added." : topic.scene === "space" ? "Tap a planet to see its place in the solar system, its moons, and what has explored it. Blue panels show an illustrative human-made satellite orbit." : topic.scene === "blackhole" ? "The dark center is the event horizon. The bright, spinning disk is hot matter still outside it." : "Drag the scene, ask a question, and let Yaya guide the next curiosity step."}</p><div className="topic-context-tags"><span>{topic.scene === "space" ? "Planets · moons · satellite paths" : topic.scene === "rocket" ? "Thrust · fuel · launch" : topic.scene === "blackhole" ? "Event horizon · accretion disk" : "Question · connect · investigate"}</span></div></aside>
     <NoriTutor text={noriText} question={question} setQuestion={setQuestion} onTranscript={onTranscript} onAsk={onAsk} asking={asking} />
   </div>;
 }
@@ -393,21 +409,36 @@ function OpenTopicWorld({ topic, noriText, question, setQuestion, onTranscript, 
 function BodyWorld({ organId, mode, setMode, lesson, lessonStage, setLessonStage, quizChoice, setQuizChoice, hotspot, onHotspot, noriText, question, setQuestion, onTranscript, onAsk, asking }: { organId: BodyOrganId; mode: Mode; setMode: (mode: Mode) => void; lesson: Lesson; lessonStage: number | null; setLessonStage: (value: number | null) => void; quizChoice: string | null; setQuizChoice: (value: string | null) => void; hotspot: Hotspot | null; onHotspot: (hotspot: Hotspot) => void; noriText: string; question: string; setQuestion: (value: string) => void; onTranscript: (value: string) => void; onAsk: () => void; asking: boolean }) {
   const organ = organById[organId];
   const activeStage = lessonStage === null ? null : lesson.stages[lessonStage];
+  const guide = livingGuides[organId];
+  const [living, setLiving] = useState(true);
+  const [panelCollapsed, setPanelCollapsed] = useState(false);
   return (
     <div className="body-world" style={{ "--atlas-accent": organ.accent } as React.CSSProperties}>
       <div className="body-stage-glow" />
-      <div className="body-model"><BrainLab key={organId} initialOrgan={organId} allowedOrgans={[organId]} storyMode onHotspot={onHotspot} /></div>
+      <div className="body-model"><BrainLab key={organId} initialOrgan={organId} allowedOrgans={[organId]} storyMode onHotspot={onHotspot} living={living} onLivingChange={setLiving} /></div>
 
-      <aside className="primer-control glass-panel">
-        <header><span><Layers3 size={17} /></span><div><strong>{organ.name} Explorer</strong><small>{organ.system}</small></div></header>
-        <div className="primer-mode-tabs">
-          <button className={mode === "explore" ? "active" : ""} onClick={() => setMode("explore")}><Compass size={14} /> Explore</button>
-          <button className={mode === "systems" ? "active" : ""} onClick={() => setMode("systems")}><Sparkles size={14} /> Systems</button>
-          <button className={mode === "learn" ? "active" : ""} onClick={() => setMode("learn")}><BookOpen size={14} /> Learn</button>
-        </div>
-        <div className="primer-control-body">
-          {mode === "explore" ? <ExplorePanel organId={organId} hotspot={hotspot} /> : mode === "systems" ? <SystemsPanel lesson={lesson} onStage={setLessonStage} /> : <LearnPanel lesson={lesson} onStart={() => { setQuizChoice(null); setLessonStage(0); }} />}
-        </div>
+      <aside className={panelCollapsed ? "primer-control kid-control glass-panel collapsed" : "primer-control kid-control glass-panel"}>
+        <header className="kid-control-head">
+          <span className="organ-buddy"><img src={organ.thumbnail} alt="" /><i /></span>
+          <div className="kid-control-title"><small>Yaya’s wonder room</small><strong>Let’s explore {organ.name}!</strong><em>{organ.function}</em></div>
+          <button className="panel-size-button" onClick={() => setPanelCollapsed((value) => !value)} aria-label={panelCollapsed ? "Open explorer controls" : "Hide explorer controls"}>{panelCollapsed ? <PanelLeftOpen size={16} /> : <PanelLeftClose size={16} />}</button>
+        </header>
+        {!panelCollapsed && <>
+          <button className={living ? "living-guide-card active" : "living-guide-card"} onClick={() => setLiving((value) => !value)} aria-pressed={living}>
+            <span className="living-guide-icon"><HeartPulse size={18} /></span>
+            <span><small>Animated learning guide</small><b>{living ? guide.title : "Make it move"}</b><em>{living ? guide.body : "Tap to turn the gentle movement and trails back on."}</em></span>
+            <span className="living-switch" aria-hidden="true"><i /></span>
+          </button>
+          <p className="play-chooser"><Sparkles size={14} /> Pick an adventure</p>
+          <div className="primer-mode-tabs kid-mode-tabs">
+            <button className={mode === "explore" ? "active" : ""} onClick={() => setMode("explore")}><Compass size={15} /><span>Find parts</span></button>
+            <button className={mode === "systems" ? "active" : ""} onClick={() => setMode("systems")}><Sparkles size={15} /><span>See it work</span></button>
+            <button className={mode === "learn" ? "active" : ""} onClick={() => setMode("learn")}><BookOpen size={15} /><span>Play story</span></button>
+          </div>
+          <div className="primer-control-body">
+            {mode === "explore" ? <ExplorePanel organId={organId} hotspot={hotspot} living={living} /> : mode === "systems" ? <SystemsPanel lesson={lesson} onStage={setLessonStage} /> : <LearnPanel lesson={lesson} onStart={() => { setQuizChoice(null); setLessonStage(0); }} />}
+          </div>
+        </>}
       </aside>
 
       <NoriTutor text={noriText} question={question} setQuestion={setQuestion} onTranscript={onTranscript} onAsk={onAsk} asking={asking} />
@@ -433,9 +464,9 @@ function BodyWorld({ organId, mode, setMode, lesson, lessonStage, setLessonStage
   );
 }
 
-function ExplorePanel({ organId, hotspot }: { organId: BodyOrganId; hotspot: Hotspot | null }) {
+function ExplorePanel({ organId, hotspot, living }: { organId: BodyOrganId; hotspot: Hotspot | null; living: boolean }) {
   const organ = organById[organId];
-  return <><p>Drag to rotate. Select a glowing marker to inspect a real structure.</p><div className="explore-search"><Search size={14} /> Find a part…</div><div className="explore-facts"><span><b>Whole {organ.name.toLowerCase()}</b><small>{organ.function}</small></span>{organ.hotspots.map((point) => <span key={point.id} className={hotspot?.id === point.id ? "active" : ""}><i style={{ background: point.color }} /><b>{point.label}</b><small>{point.detail}</small></span>)}</div></>;
+  return <><div className="find-prompt"><span>👆</span><div><b>Tap a glowing dot</b><small>{living ? "The moving trails are an illustrated guide that follows the real 3D model." : "Drag the model, then tap a glowing dot to discover a part."}</small></div></div><div className="explore-facts"><span><b>Whole {organ.name.toLowerCase()}</b><small>{organ.function}</small></span>{organ.hotspots.map((point) => <span key={point.id} className={hotspot?.id === point.id ? "active" : ""}><i style={{ background: point.color }} /><b>{point.label}</b><small>{point.detail}</small></span>)}</div></>;
 }
 
 function SystemsPanel({ lesson, onStage }: { lesson: Lesson; onStage: (value: number) => void }) {

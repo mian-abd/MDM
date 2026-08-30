@@ -1,6 +1,6 @@
 "use client";
 
-import { Box, Eye, Layers3, Pause, Play, RotateCcw, ScanLine, Scissors, ZoomIn, ZoomOut } from "lucide-react";
+import { Box, Eye, HeartPulse, Layers3, Pause, Play, RotateCcw, ScanLine, Scissors, ZoomIn, ZoomOut } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { organById, organCatalog, type OrganId } from "@/lib/anatomy/catalog";
 import type { AnatomyViewer } from "@/lib/anatomy/three/viewer";
@@ -20,9 +20,11 @@ type BrainLabProps = {
   allowedOrgans?: OrganId[];
   initialOrgan?: OrganId;
   storyMode?: boolean;
+  living?: boolean;
+  onLivingChange?: (enabled: boolean) => void;
 };
 
-export function BrainLab({ onTest, onHotspot, allowedOrgans = ["brain", "eyeball", "skin"], initialOrgan = "brain", storyMode = false }: BrainLabProps) {
+export function BrainLab({ onTest, onHotspot, allowedOrgans = ["brain", "eyeball", "skin"], initialOrgan = "brain", storyMode = false, living, onLivingChange }: BrainLabProps) {
   const mountRef = useRef<HTMLDivElement>(null);
   const viewerRef = useRef<AnatomyViewer | null>(null);
   const [viewerReady, setViewerReady] = useState(false);
@@ -33,7 +35,9 @@ export function BrainLab({ onTest, onHotspot, allowedOrgans = ["brain", "eyeball
   const [progress, setProgress] = useState(0);
   const [selectedHotspot, setSelectedHotspot] = useState<Hotspot | null>(null);
   const [modelError, setModelError] = useState(false);
+  const [localLiving, setLocalLiving] = useState(true);
   const organ = organById[organId];
+  const livingActive = living ?? localLiving;
 
   useEffect(() => {
     let cancelled = false;
@@ -85,13 +89,17 @@ export function BrainLab({ onTest, onHotspot, allowedOrgans = ["brain", "eyeball
     if (!viewerReady || !viewer) return;
     setModelError(false);
     setSelectedHotspot(null);
-    void viewer.setOrgan(organ.model, organ.hotspots, organ.accent).catch(() => {
+    void viewer.setOrgan(organ.model, organ.hotspots, organ.accent, organ.id).catch(() => {
       setLoading(false);
       setModelError(true);
     });
     const next = organCatalog.find((item) => allowedOrgans.includes(item.id) && item.id !== organ.id);
     if (next) viewer.prefetch(next.model);
   }, [organ, viewerReady]);
+
+  useEffect(() => {
+    viewerRef.current?.setLiving(livingActive);
+  }, [livingActive, viewerReady]);
 
   function chooseRegion(region: BrainRegion) {
     setActive(region);
@@ -102,6 +110,13 @@ export function BrainLab({ onTest, onHotspot, allowedOrgans = ["brain", "eyeball
     const next = !autoRotate;
     setAutoRotate(next);
     viewerRef.current?.setAutoRotate(next);
+  }
+
+  function toggleLiving() {
+    const next = !livingActive;
+    if (living === undefined) setLocalLiving(next);
+    onLivingChange?.(next);
+    viewerRef.current?.setLiving(next);
   }
 
   return (
@@ -148,6 +163,7 @@ export function BrainLab({ onTest, onHotspot, allowedOrgans = ["brain", "eyeball
           <div>
             <button onClick={() => viewerRef.current?.zoom(-1)} aria-label="Zoom model in"><ZoomIn size={15} /></button>
             <button onClick={() => viewerRef.current?.zoom(1)} aria-label="Zoom model out"><ZoomOut size={15} /></button>
+            <button className={livingActive ? "living-model-toggle active" : "living-model-toggle"} onClick={toggleLiving} aria-pressed={livingActive} aria-label={livingActive ? "Pause illustrated living view" : "Start illustrated living view"}><HeartPulse size={15} /></button>
             {!storyMode && <button onClick={() => viewerRef.current?.toggleLayers()} aria-label="Toggle model layers"><Layers3 size={15} /></button>}
             {!storyMode && <button onClick={() => viewerRef.current?.toggleCrossSection()} aria-label="Toggle cross section"><Scissors size={15} /></button>}
             <button onClick={toggleRotation} aria-label={autoRotate ? "Pause model rotation" : "Resume model rotation"}>
