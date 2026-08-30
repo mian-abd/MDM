@@ -4,6 +4,18 @@ The Living Atelier is an ages 8–11, parent-led STEM research prototype. Its fi
 
 This implementation is intentionally honest about its boundaries: it is not medical advice, a diagnostic product, a personality profiler, or a teacher replacement. The AI may recommend one constrained tutoring move. Deterministic application code controls progression, hint order, tool authorization, safety fallbacks, and mastery updates.
 
+**Live demo:** [Open The Living Atelier on Runloop](https://3000-f9w4pzp63aax2obtqeqvray1bbkihibdrukointsozslupdvotf.tunnel.runloop.ai/)
+
+Start with the Runloop-hosted build above for the hackathon experience. It is the judge-facing deployment of the finalized `mdm/main` revision; the former ChatGPT-hosted site is not the primary demo link.
+
+## About the live build
+
+The public website is hosted on the Runloop sponsor Devbox, which serves the current GitHub `main` revision and its interactive biology worlds. The deployment is kept reproducible from the repository commit and is the canonical place to try the product:
+
+[Launch the hosted website](https://3000-f9w4pzp63aax2obtqeqvray1bbkihibdrukointsozslupdvotf.tunnel.runloop.ai/)
+
+Runloop provides the live application host and the isolated Evolution Forge environment described below. Open-model inference and deterministic fallbacks keep the child-facing experience available even when an optional provider is unavailable.
+
 ## Included Brain Explorer
 
 The merged interactive brain companion is bundled at `public/brain-primer/` and is shown by the Atelier at `/brain-primer/index.html`. Its source history—including the Apple Pencil tools, Nori guide, Yaya family agreement, Brain Stars, and parent-approved reward flow—is preserved in this repository's merge history.
