@@ -10,22 +10,41 @@ The merged interactive brain companion is bundled at `public/brain-primer/` and 
 
 ## What is implemented
 
-- A responsive React/TypeScript learning workspace with quest rail, center canvas/3D lab, evidence notebook, and tutor panel.
-- A parent-to-child handoff with a local adult PIN and three story doorways—eye, skin, or memory—that alter the opening specimen and narration.
-- The Anatomy repository's exact nine GLB specimens and Three.js rendering pipeline, with its original lighting, camera, transitions, hotspot geometry, rotation, layers, and cross-section controls.
-- Excalidraw for arrows, shapes, labels, undo, and open scene semantics.
-- An XState quest machine that requires prediction → confirmation → scaffolding → transfer → reflection.
-- Push-to-talk browser speech with captions and a complete typed path.
-- Five-level hint ladders and deterministic offline fallbacks.
-- Bayesian Knowledge Tracing with explicit slip, guess, learning, forgetting, uncertainty, and review date.
+ -A responsive **React + TypeScript** learning workspace with a quest rail, center canvas and 3D lab, evidence notebook, and tutor panel.
+
+- A parent-to-child handoff protected by a **local adult PIN**, with three story doorways—**eye, skin, or memory**—that alter the opening specimen and narration.
+
+- The Anatomy repository’s exact **nine GLB specimens** and Three.js rendering pipeline, including its original lighting, camera, transitions, hotspot geometry, rotation, layers, and cross-section controls.
+
+- **Excalidraw** for arrows, shapes, labels, undo, and open-scene semantics.
+
+- An **XState quest machine** that requires: **prediction → confirmation → scaffolding → transfer → reflection**.
+
+- **Push-to-talk browser speech** with captions and a complete typed path, ensuring learners can always participate without speaking.
+
+- **ElevenLabs** integration for a more natural, human-centered AI voice, with Kokoro and browser/typed experiences retained as resilient voice fallbacks.
+
+- Five-level hint ladders and **deterministic offline fallbacks**.
+
+- **Bayesian Knowledge Tracing** with explicit slip, guess, learning, forgetting, uncertainty, and review date.
+
 - A parent dashboard showing evidence, uncertainty, retention promises, export, and deletion controls.
-- D1 persistence for parent-scoped sessions, redacted events, skill states, portfolio metadata, and forge candidates.
-- R2 storage only for an explicitly selected portfolio artifact.
-- Structured tutor, canvas-analysis, realtime-capability, quest, parent, portfolio, and forge endpoints.
-- A provider router that prefers a Runloop-hosted open-model service, can fall back to OpenAI Responses with `store: false`, and always retains a deterministic no-key path.
-- A CPU-oriented Runloop inference service for Qwen3-VL 4B Q4, faster-whisper small.en, Kokoro 82M, and deterministic moderation; every model remains a candidate until its provisioned revision and hash are locked.
-- A Runloop Forge + Axon integration using the official TypeScript SDK, asynchronous executions, fixed gates, authenticated reviewer allowlisting, and no self-publication.
-- Fixed content, safety, state-machine, retention, and mastery tests.
+
+- **D1 persistence** for parent-scoped sessions, redacted events, skill states, portfolio metadata, and Forge candidates.
+
+- **R2 storage only** for an explicitly selected portfolio artifact.
+
+- Structured tutor, canvas-analysis, realtime-capability, quest, parent, portfolio, and Forge endpoints.
+
+- A provider router that prefers a **Runloop-hosted open-model service**, can fall back to **OpenAI Responses** with `store: false`, and always retains a deterministic no-key path.
+
+- A CPU-oriented **Runloop inference service** for **Qwen3-VL 4B Q4**, faster-whisper `small.en`, **Kokoro 82M**, and deterministic moderation; every model remains a candidate until its provisioned revision and hash are locked.
+
+- **Reflex guardrails** that secure this child-focused learning experience through deterministic moderation, constrained workflows, structured response boundaries, and fixed policy gates. Reflex keeps tutor and agent behavior safely within the active quest and prevents unsafe or ungrounded interaction paths.
+
+- A **Runloop Forge + Axon** integration using the official TypeScript SDK, asynchronous executions, fixed gates, authenticated reviewer allowlisting, and **no self-publication**.
+
+- Fixed **content, safety, state-machine, retention, and mastery tests**.
 
 ## Run locally
 
