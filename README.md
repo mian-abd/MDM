@@ -48,6 +48,33 @@ The merged interactive brain companion is bundled at `public/brain-primer/` and 
 
 - Structured tutor, canvas-analysis, realtime-capability, quest, parent, portfolio, and Forge endpoints.
 
+## Runloop Evolution Forge
+
+- A provider router that prefers a **Runloop-hosted open-model service**, can fall back to **OpenAI Responses** with `store: false`, and always retains a deterministic no-key path.
+
+- A CPU-oriented **Runloop inference service** for **Qwen3-VL 4B Q4**, faster-whisper `small.en`, **Kokoro 82M**, and deterministic moderation; every model remains a candidate until its provisioned revision and hash are locked.
+
+- **Reflex guardrails** that secure this child-focused learning experience through deterministic moderation, constrained workflows, structured response boundaries, and fixed policy gates. Reflex keeps tutor and agent behavior safely within the active quest and prevents unsafe or ungrounded interaction paths.
+
+- A **Runloop Forge + Axon** integration using the official TypeScript SDK, asynchronous executions, fixed gates, authenticated reviewer allowlisting, and **no self-publication**.
+
+- Fixed **content, safety, state-machine, retention, and mastery tests**.
+
+-The forge is separate from the live tutor. It creates isolated candidates from aggregate gaps and produces review artifacts. A candidate begins as `running`; only the retrieved Runloop execution result may move it to `awaiting_review`. Remote execution requires:
+
+```text
+RUNLOOP_API_KEY
+RUNLOOP_BLUEPRINT_ID or RUNLOOP_FORGE_DEVBOX_ID
+RUNLOOP_WORKSPACE_DIR
+FORGE_REVIEWER_ID matching the authenticated Sites user
+ENABLE_REMOTE_FORGE=1
+```
+
+The blueprint policy, input boundary, and candidate contract are in [`forge/runloop`](forge/runloop). A private example candidate is included at [`content/candidates/signal-relay-rescue.json`](content/candidates/signal-relay-rescue.json), but it is not evidence that a remote run passed. Approval changes review state only; it cannot publish, merge, deploy, migrate, or alter its own holdouts.
+
+The 32 GB machine shown by Runloop is system RAM on an 8-core x86 CPU, not GPU VRAM. The default profile therefore uses quantized small models and controlled concurrency. See [the Runloop inference runbook](docs/RUNLOOP-INFERENCE.md) and [the updated implementation plan](docs/IMPLEMENTATION-PLAN.md).
+
+
 ## Run locally
 
 Requirements: Node 22.13 or later and pnpm.
@@ -81,32 +108,6 @@ Live flow:
 8. Only the server evidence endpoint—not a browser event—can update mastery.
 
 The application stores no raw audio, full transcript, or unsaved canvas raster in the default path. See [privacy and research controls](docs/PRIVACY-AND-RESEARCH.md).
-
-## Runloop Evolution Forge
-
-- A provider router that prefers a **Runloop-hosted open-model service**, can fall back to **OpenAI Responses** with `store: false`, and always retains a deterministic no-key path.
-
-- A CPU-oriented **Runloop inference service** for **Qwen3-VL 4B Q4**, faster-whisper `small.en`, **Kokoro 82M**, and deterministic moderation; every model remains a candidate until its provisioned revision and hash are locked.
-
-- **Reflex guardrails** that secure this child-focused learning experience through deterministic moderation, constrained workflows, structured response boundaries, and fixed policy gates. Reflex keeps tutor and agent behavior safely within the active quest and prevents unsafe or ungrounded interaction paths.
-
-- A **Runloop Forge + Axon** integration using the official TypeScript SDK, asynchronous executions, fixed gates, authenticated reviewer allowlisting, and **no self-publication**.
-
-- Fixed **content, safety, state-machine, retention, and mastery tests**.
-
--The forge is separate from the live tutor. It creates isolated candidates from aggregate gaps and produces review artifacts. A candidate begins as `running`; only the retrieved Runloop execution result may move it to `awaiting_review`. Remote execution requires:
-
-```text
-RUNLOOP_API_KEY
-RUNLOOP_BLUEPRINT_ID or RUNLOOP_FORGE_DEVBOX_ID
-RUNLOOP_WORKSPACE_DIR
-FORGE_REVIEWER_ID matching the authenticated Sites user
-ENABLE_REMOTE_FORGE=1
-```
-
-The blueprint policy, input boundary, and candidate contract are in [`forge/runloop`](forge/runloop). A private example candidate is included at [`content/candidates/signal-relay-rescue.json`](content/candidates/signal-relay-rescue.json), but it is not evidence that a remote run passed. Approval changes review state only; it cannot publish, merge, deploy, migrate, or alter its own holdouts.
-
-The 32 GB machine shown by Runloop is system RAM on an 8-core x86 CPU, not GPU VRAM. The default profile therefore uses quantized small models and controlled concurrency. See [the Runloop inference runbook](docs/RUNLOOP-INFERENCE.md) and [the updated implementation plan](docs/IMPLEMENTATION-PLAN.md).
 
 ## Provenance
 
