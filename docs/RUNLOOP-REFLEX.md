@@ -7,7 +7,7 @@ This document separates implemented code from provisioned infrastructure. It is 
 - Shipping repository: <https://github.com/mian-abd/MDM>
 - Review branch/PR: <https://github.com/mian-abd/MDM/pull/1>
 - Runloop sponsor Devbox: <https://platform.runloop.ai/devboxes/dbx_34Fl9AkEbk0TKmauwd4LD> (requires access to the sponsor workspace)
-- Sites prototype: <https://living-atelier.corajg.chatgpt.site/>
+- Sites prototype: <https://living-atelier.corajg.chatgpt.site/> (currently owner-only; public sharing requires explicit owner approval)
 
 The linked Devbox was shown as an 8-core x86 machine with 32 GB system memory. The screenshot showed 16 GB storage for that individual box. The repository’s inference Blueprint requests 64 GB custom storage, but this document does **not** claim that Blueprint has been provisioned. No `RUNLOOP_*` or `REFLEX_*` variables are configured in the Sites deployment as of this release.
 

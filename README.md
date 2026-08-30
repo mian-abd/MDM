@@ -2,7 +2,7 @@
 
 **A self-expanding, multimodal biology Primer for ages 8–11—built with Runloop Devboxes and a review-only Reflex evolution loop.**
 
-[Live prototype](https://living-atelier.corajg.chatgpt.site/) · [Hackathon pull request](https://github.com/mian-abd/MDM/pull/1) · [Runloop sponsor devbox](https://platform.runloop.ai/devboxes/dbx_34Fl9AkEbk0TKmauwd4LD) *(workspace access required)*
+[Live prototype](https://living-atelier.corajg.chatgpt.site/) *(currently owner-only)* · [Hackathon pull request](https://github.com/mian-abd/MDM/pull/1) · [Runloop sponsor devbox](https://platform.runloop.ai/devboxes/dbx_34Fl9AkEbk0TKmauwd4LD) *(workspace access required)*
 
 MDM turns anatomy from a label atlas into a story the learner can change. In the complete **Lost Brain Signal** quest, a child predicts a route, draws over a brain snapshot, optionally explains aloud, tests the idea on an interactive 3D model, requests graduated clues, revises, and solves a transfer problem. Finishing the mystery unlocks a calm biology map with nine rotatable specimens plus Oxygen Relay and Fuel Journey concept previews.
 
@@ -93,7 +93,7 @@ RUNLOOP_BLUEPRINT_ID or RUNLOOP_FORGE_DEVBOX_ID
 RUNLOOP_WORKSPACE_DIR=/workspace/MDM
 ```
 
-No Runloop or Reflex credentials are committed or currently configured in the public Sites deployment. The linked sponsor Devbox therefore requires the sponsor workspace login; the GitHub repository is the portable source of truth a judge or Claude can inspect and clone.
+No Runloop or Reflex credentials are committed or currently configured in the production Sites deployment. The Sites project is owner-only until the owner explicitly approves public sharing. The linked sponsor Devbox requires the sponsor workspace login; the GitHub repository is the portable source of truth a judge or Claude can inspect and clone.
 
 ## Architecture and safety boundary
 
