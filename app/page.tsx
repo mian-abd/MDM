@@ -1,5 +1,5 @@
-import { PrimerAtelier } from "@/components/primer-atelier";
+import { AtlasAtelier } from "@/components/atlas-atelier";
 
 export default function HomePage() {
-  return <PrimerAtelier />;
+  return <AtlasAtelier />;
 }
