@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "The Living Atelier",
+  title: "MDM — The Living Atelier",
   description:
     "A parent-led, multimodal STEM research prototype where children draw, explore, explain, and revise.",
 };

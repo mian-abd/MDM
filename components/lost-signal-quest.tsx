@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowRight, BookOpen, Brain, Check, CircleHelp, FlaskConical, HeartPulse, Lightbulb, LockKeyhole, Mic, RefreshCw, Rotate3D, ShieldCheck, Sparkles, Volume2, X } from "lucide-react";
+import { ArrowRight, BookOpen, Brain, Check, CircleHelp, FlaskConical, HeartPulse, Lightbulb, LockKeyhole, Mic, Rotate3D, ShieldCheck, Sparkles, Volume2 } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { DrawingCanvas } from "@/components/drawing-canvas";
 import { VoiceControl } from "@/components/voice-control";
@@ -11,6 +11,14 @@ type Phase = "hook" | "elicit" | "diagnose" | "scaffold" | "transfer" | "reflect
 type Action = "begin" | "submit_model" | "confirm_direction" | "complete_test" | "submit_transfer" | "complete_reflection";
 type Evidence = { objectCount: number; labels: string[]; relationships: string[] };
 type BridgeEvent = { type: string; sessionId: string; nonce: string; regionId?: string; dataUrl?: string; message?: string };
+
+export type QuestEvidenceSnapshot = {
+  completed: boolean;
+  initialModelCaptured: boolean;
+  hintLevel: number;
+  revised: boolean;
+  transferSolved: boolean;
+};
 
 const NEXT: Record<Phase, Phase> = { hook: "elicit", elicit: "diagnose", diagnose: "scaffold", scaffold: "transfer", transfer: "reflect", reflect: "complete", complete: "complete" };
 const STEP_NUMBER: Record<Phase, number> = { hook: 1, elicit: 2, diagnose: 3, scaffold: 4, transfer: 5, reflect: 6, complete: 7 };
@@ -25,23 +33,23 @@ const FALLBACK_COPY: Record<Phase, string> = {
 };
 
 export function LostSignalQuest({
-  childName,
-  parentPin,
   audienceMode,
   sessionId,
   initialRevision,
   onExit,
   onUnlock,
   onOpenLibrary,
+  onOpenParent,
+  onEvidenceChange,
 }: {
-  childName: string;
-  parentPin: string;
   audienceMode: "child_safe" | "adult_demo";
   sessionId: string | null;
   initialRevision: number;
   onExit: () => void;
   onUnlock: () => void;
   onOpenLibrary: (story?: BiologyStoryId) => void;
+  onOpenParent: () => void;
+  onEvidenceChange: (snapshot: QuestEvidenceSnapshot) => void;
 }) {
   const [phase, setPhase] = useState<Phase>("hook");
   const [revision, setRevision] = useState(initialRevision);
@@ -58,10 +66,6 @@ export function LostSignalQuest({
   const [snapshot, setSnapshot] = useState<string | null>(null);
   const [bridgeReady, setBridgeReady] = useState(false);
   const [bridgeFailed, setBridgeFailed] = useState(false);
-  const [parentOpen, setParentOpen] = useState(false);
-  const [parentGateOpen, setParentGateOpen] = useState(false);
-  const [parentPinAttempt, setParentPinAttempt] = useState("");
-  const [parentPinError, setParentPinError] = useState(false);
   const iframeRef = useRef<HTMLIFrameElement>(null);
   const nonce = useMemo(() => crypto.randomUUID(), []);
   const effectiveSessionId = sessionId ?? `offline-${nonce}`;
@@ -95,6 +99,16 @@ export function LostSignalQuest({
   useEffect(() => {
     if (phase === "complete") onUnlock();
   }, [onUnlock, phase]);
+
+  useEffect(() => {
+    onEvidenceChange({
+      completed: phase === "complete",
+      initialModelCaptured: STEP_NUMBER[phase] >= STEP_NUMBER.diagnose,
+      hintLevel,
+      revised: reflection.trim().length > 0,
+      transferSolved: STEP_NUMBER[phase] >= STEP_NUMBER.reflect,
+    });
+  }, [hintLevel, onEvidenceChange, phase, reflection]);
 
   async function advance(action: Action, value?: string, modality: "voice" | "text" | "choice" | "drawing" | "model" = "choice") {
     if (busy || phase === "complete") return;
@@ -175,23 +189,12 @@ export function LostSignalQuest({
 
   const replayNori = () => void playNarration(noriText, audienceMode);
 
-  const openParentSummary = () => {
-    if (parentPinAttempt !== parentPin) {
-      setParentPinError(true);
-      return;
-    }
-    setParentPinAttempt("");
-    setParentPinError(false);
-    setParentGateOpen(false);
-    setParentOpen(true);
-  };
-
   return (
     <main className="quest-shell" data-phase={phase}>
       <header className="quest-header">
-        <button className="quest-brand" onClick={onExit}><Brain size={18} /><span>The Living Atelier</span></button>
+        <button className="quest-brand" onClick={onExit}><Brain size={18} /><span>MDM · The Living Atelier</span></button>
         <div className="quest-progress" aria-label={`Quest step ${STEP_NUMBER[phase]} of 7`}><span style={{ width: `${(STEP_NUMBER[phase] / 7) * 100}%` }} /></div>
-        <button className="quest-parent-button" onClick={() => { setParentPinError(false); setParentGateOpen(true); }}><LockKeyhole size={15} /> Parent</button>
+        <button className="quest-parent-button" onClick={onOpenParent}><LockKeyhole size={15} /> Parent</button>
       </header>
       {audienceMode === "adult_demo" && <div className="adult-mode-banner"><FlaskConical size={14} /> Adult demonstration mode · no learner mastery updates</div>}
 
@@ -231,16 +234,10 @@ export function LostSignalQuest({
       </section>
 
       <footer className="quest-accessibility"><button onClick={replayNori}><Volume2 size={15} /> Replay</button><span><Mic size={13} /> Voice listens only after a tap</span><span><ShieldCheck size={13} /> {audienceMode === "child_safe" ? "Runloop open models only" : "Adult demo routing"}</span></footer>
-      {parentGateOpen && <div className="parent-overlay" role="dialog" aria-modal="true" aria-labelledby="parent-gate-title" onMouseDown={(event) => { if (event.target === event.currentTarget) setParentGateOpen(false); }}><section className="parent-pin-gate"><header><div><small>Grown-ups only</small><h2 id="parent-gate-title">Open the parent summary</h2></div><button aria-label="Close parent access" onClick={() => setParentGateOpen(false)}><X size={18} /></button></header><p>Enter the parent PIN chosen at the start of this session.</p><label htmlFor="parent-pin-attempt">Parent PIN</label><input id="parent-pin-attempt" inputMode="numeric" autoFocus value={parentPinAttempt} onChange={(event) => { setParentPinAttempt(event.target.value); setParentPinError(false); }} onKeyDown={(event) => { if (event.key === "Enter") openParentSummary(); }} aria-invalid={parentPinError} aria-describedby={parentPinError ? "parent-pin-error" : undefined} />{parentPinError && <span id="parent-pin-error" className="parent-pin-error" role="alert">That PIN did not match. Try again.</span>}<div className="parent-pin-actions"><button className="quiet-action" onClick={() => setParentGateOpen(false)}>Cancel</button><button className="quest-primary" onClick={openParentSummary} disabled={!parentPinAttempt}>Open summary <ArrowRight size={16} /></button></div></section></div>}
-      {parentOpen && <EvidenceSummary childName={childName} completed={phase === "complete"} initialModelCaptured={STEP_NUMBER[phase] >= STEP_NUMBER.diagnose} hintLevel={hintLevel} revised={reflection.trim().length > 0} onClose={() => setParentOpen(false)} />}
     </main>
   );
 }
 
 function AccessibleBrainFallback() {
   return <div className="accessible-brain" role="img" aria-label="A simplified brain signal diagram showing a skin sensor, nerve pathway, processing center, and motor response"><div>✋<small>sensor</small></div><ArrowRight /><div>〰️<small>pathway</small></div><ArrowRight /><div>🧠<small>process</small></div><ArrowRight /><div>💪<small>respond</small></div></div>;
-}
-
-function EvidenceSummary({ childName, completed, initialModelCaptured, hintLevel, revised, onClose }: { childName: string; completed: boolean; initialModelCaptured: boolean; hintLevel: number; revised: boolean; onClose: () => void }) {
-  return <div className="parent-overlay"><section><header><div><small>Evidence, not engagement</small><h2>{childName}’s quest summary</h2></div><button onClick={onClose}><X size={18} /></button></header><div className="evidence-summary"><article><Check size={22} /><b>{initialModelCaptured ? "Initial model captured" : "Initial model not submitted yet"}</b><p>{initialModelCaptured ? "A drawing or explanation was recorded before teaching." : "The quest has not yet collected a prediction."}</p></article><article><RefreshCw size={22} /><b>{revised ? "Revision explained" : "Revision not yet demonstrated"}</b><p>Understanding is not inferred from time spent or clicks.</p></article><article><CircleHelp size={22} /><b>{hintLevel ? `Hint level ${hintLevel} used` : "No hint requested yet"}</b><p>Hints move from attention to explanation.</p></article><article><ShieldCheck size={22} /><b>{completed ? "Transfer attempted" : "Quest in progress"}</b><p>Mastery requires a different sender-pathway-receiver problem.</p></article></div><p className="parent-retention">Raw audio and unsaved drawing images are transient. The parent controls saved artifacts and deletion.</p></section></div>;
 }

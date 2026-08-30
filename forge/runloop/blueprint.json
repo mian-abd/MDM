@@ -1,5 +1,5 @@
 {
-  "name": "living-atelier-evolution-forge",
+  "name": "mdm-evolution-forge",
   "base_blueprint_name": "runloop/universal-ubuntu-24.04-x86_64",
   "launch_parameters": {
     "keep_alive_time_seconds": 3600,

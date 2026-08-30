@@ -1,5 +1,5 @@
 {
-  "name": "living-atelier-inference-cpu",
+  "name": "mdm-inference-cpu",
   "base_blueprint_name": "runloop/universal-ubuntu-24.04-x86_64",
   "dockerfile_source": "services/inference/Dockerfile",
   "launch_parameters": {

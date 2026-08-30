@@ -16,7 +16,7 @@ export type ReflexCandidateSpec = {
 };
 
 function candidatePrompt(spec: ReflexCandidateSpec) {
-  return `Create a review-only Living Atelier ${spec.kind} candidate in github.com/mian-abd/MDM.
+  return `Create a review-only MDM — The Living Atelier ${spec.kind} candidate in github.com/mian-abd/MDM.
 
 Candidate ID: ${spec.id}
 Exact base commit: ${spec.baseCommit}
@@ -39,7 +39,7 @@ export async function launchReflexCandidate(spec: ReflexCandidateSpec) {
   const { configureReflex, createAgent } = await import("@runloop/reflex-client");
   configureReflex({ baseUrl, apiKey, organizationId: organizationId || undefined });
   const response = await createAgent({
-    name: `Atelier ${spec.kind}: ${spec.id.slice(0, 8)}`,
+    name: `MDM ${spec.kind}: ${spec.id.slice(0, 8)}`,
     agentType: readSecret("REFLEX_AGENT_TYPE") ?? "codex",
     prompt: candidatePrompt(spec),
     personaId: readSecret("REFLEX_PERSONA_ID") || undefined,

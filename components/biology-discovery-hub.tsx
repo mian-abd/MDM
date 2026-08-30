@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowLeft, ArrowRight, Brain, Check, Dna, HeartPulse, Library, Rotate3D, Sparkles, Wind } from "lucide-react";
+import { ArrowLeft, ArrowRight, Brain, Check, Dna, HeartPulse, Library, LockKeyhole, Rotate3D, Sparkles, Wind } from "lucide-react";
 import { useMemo, useState } from "react";
 import { BrainLab } from "@/components/brain-lab";
 import { organById, organCatalog, type OrganId } from "@/lib/anatomy/catalog";
@@ -38,12 +38,13 @@ const STORIES: Record<BiologyStoryId, { title: string; subtitle: string; icon: t
   },
 };
 
-export function BiologyDiscoveryHub({ initialStory, audienceMode, onBack }: { initialStory?: BiologyStoryId | null; audienceMode: "child_safe" | "adult_demo"; onBack: () => void }) {
+export function BiologyDiscoveryHub({ initialStory, audienceMode, onBack, onOpenParent }: { initialStory?: BiologyStoryId | null; audienceMode: "child_safe" | "adult_demo"; onBack: () => void; onOpenParent: () => void }) {
   const startingStep = initialStory ? STORIES[initialStory].steps[0] : null;
   const [selected, setSelected] = useState<OrganId>(startingStep?.organId ?? "brain");
   const [activeStory, setActiveStory] = useState<BiologyStoryId | null>(initialStory ?? null);
   const [storyStep, setStoryStep] = useState(0);
   const [hotspot, setHotspot] = useState<Hotspot | null>(null);
+  const [view, setView] = useState<"map" | "model">(initialStory ? "model" : "map");
   const organ = organById[selected];
   const story = activeStory ? STORIES[activeStory] : null;
   const step = story?.steps[storyStep] ?? null;
@@ -55,6 +56,7 @@ export function BiologyDiscoveryHub({ initialStory, audienceMode, onBack }: { in
   }, [hotspot, organ]);
 
   function chooseOrgan(id: OrganId) {
+    setView("model");
     setSelected(id);
     setHotspot(null);
     if (!story?.steps.some((item) => item.organId === id)) {
@@ -64,6 +66,7 @@ export function BiologyDiscoveryHub({ initialStory, audienceMode, onBack }: { in
   }
 
   function openStory(id: BiologyStoryId) {
+    setView("model");
     setActiveStory(id);
     setStoryStep(0);
     setSelected(STORIES[id].steps[0].organId);
@@ -87,9 +90,17 @@ export function BiologyDiscoveryHub({ initialStory, audienceMode, onBack }: { in
     <main className="biology-hub" style={{ "--hub-accent": organ.accent } as React.CSSProperties}>
       <header className="biology-hub-header">
         <button className="hub-back" onClick={onBack}><ArrowLeft size={17} /><span>Back to Pulse</span></button>
-        <div className="hub-title"><span><Dna size={19} /></span><div><strong>The Living Atelier</strong><small>Biology discovery library</small></div></div>
-        <div className="hub-unlocked"><Check size={15} /> Quest unlocked</div>
+        <button className="hub-title" onClick={() => setView("map")}><span><Dna size={19} /></span><div><strong>MDM</strong><small>The Living Atelier</small></div></button>
+        <button className="hub-parent" onClick={onOpenParent}><LockKeyhole size={14} /> Parent</button>
       </header>
+
+      {view === "map" ? <section className="biology-map">
+        <div className="biology-map-intro"><small>Your unlocked world</small><h1>Where should we investigate next?</h1><p>Choose one story or one body model. There is no wrong first move.</p></div>
+        <div className="biology-story-doors">
+          {(Object.keys(STORIES) as BiologyStoryId[]).map((id) => { const item = STORIES[id]; return <button key={id} onClick={() => openStory(id)}><item.icon size={24} /><span><small>3-part concept preview</small><b>{item.title}</b><p>{item.subtitle}</p></span><ArrowRight size={18} /></button>; })}
+        </div>
+        <div className="biology-organ-map"><div><Library size={17} /><span><b>Explore a body model</b><small>Nine rotatable specimens</small></span></div><div className="biology-organ-grid">{organCatalog.map((item) => <button key={item.id} onClick={() => chooseOrgan(item.id)}><img src={item.thumbnail} alt="" /><span><b>{item.name}</b><small>{item.system}</small></span></button>)}</div></div>
+      </section> : <>
 
       <aside className="biology-library" aria-label="Body worlds">
         <div className="library-heading"><Library size={16} /><div><strong>Your body library</strong><small>Nine models to investigate</small></div></div>
@@ -125,6 +136,7 @@ export function BiologyDiscoveryHub({ initialStory, audienceMode, onBack }: { in
       </aside>}
 
       {selected === "brain" && <div className="brain-library-note"><Brain size={17} /><span><b>The complete Brain Primer</b><small>Explore structures, layers, systems, and guided journeys.</small></span></div>}
+      </>}
     </main>
   );
 }
