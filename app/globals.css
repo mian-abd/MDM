@@ -875,6 +875,8 @@ body {
 .nori-chat { position: absolute; right: 76px; bottom: 9px; width: 310px; padding: 12px; }
 .nori-chat header { display: flex; align-items: center; gap: 7px; color: #722eaa; }.nori-chat header strong { flex: 1; font-size: 12px; }.nori-chat header button { width: 27px; height: 27px; display: grid; place-items: center; border: 0; border-radius: 50%; background: rgba(16,20,32,.06); }
 .nori-chat > p { margin: 10px 0; color: #4e5562; font-size: 11px; line-height: 1.45; }
+.nori-replay { display: inline-flex; align-items: center; gap: 6px; min-height: 30px; margin: -2px 0 9px; padding: 0 10px; border: 1px solid rgba(114,46,170,.18); border-radius: 999px; color: #722eaa; background: rgba(255,255,255,.62); font: 700 9px inherit; }
+.nori-replay:hover { background: #fff; }
 .nori-input { display: grid; grid-template-columns: 1fr auto; gap: 6px; }.nori-input input { min-width: 0; min-height: 38px; padding: 0 10px; border: 1px solid rgba(16,20,32,.1); border-radius: 9px; background: rgba(255,255,255,.65); font: 500 11px inherit; }.nori-input button { width: 38px; display: grid; place-items: center; border: 0; border-radius: 9px; color: #fff; background: var(--primer-accent); }.nori-chat .voice-button { width: 100%; min-height: 38px; margin-top: 7px; border-radius: 9px; font-size: 9px; }.nori-chat > small { display: flex; align-items: center; gap: 4px; margin-top: 7px; color: #848b97; font-size: 8px; }
 
 .primer-handoff { position: fixed; inset: 0; overflow: hidden; background: #06080d; }

@@ -19,11 +19,13 @@ import {
   Search,
   ShieldCheck,
   Sparkles,
+  Volume2,
   X,
 } from "lucide-react";
 import { useCallback, useMemo, useState } from "react";
 import { BrainLab } from "@/components/brain-lab";
 import { VoiceControl } from "@/components/voice-control";
+import { playNarration } from "@/lib/client/speech";
 import { organById, type OrganId } from "@/lib/anatomy/catalog";
 import type { Hotspot } from "@/lib/anatomy/types";
 
@@ -367,7 +369,7 @@ function LearnPanel({ lesson, onStart }: { lesson: Lesson; onStart: () => void }
 function NoriTutor({ text, question, setQuestion, onTranscript, onAsk, asking }: { text: string; question: string; setQuestion: (value: string) => void; onTranscript: (value: string) => void; onAsk: () => void; asking: boolean }) {
   const [open, setOpen] = useState(false);
   return <div className={open ? "atlas-nori open" : "atlas-nori"}>
-    {open && <div className="nori-chat glass-panel"><header><MessageCircle size={15} /><strong>Ask Nori</strong><button onClick={() => setOpen(false)}><X size={14} /></button></header><p>{text}</p><div className="nori-input"><input value={question} onChange={(event) => setQuestion(event.target.value)} placeholder="Ask about what you see…" onKeyDown={(event) => { if (event.key === "Enter") onAsk(); }} /><button onClick={onAsk} disabled={!question.trim() || asking}>{asking ? "…" : <ArrowRight size={16} />}</button></div><VoiceControl onTranscript={onTranscript} /><small><Mic size={11} /> Voice listens only after a tap.</small></div>}
+    {open && <div className="nori-chat glass-panel"><header><MessageCircle size={15} /><strong>Ask Nori</strong><button onClick={() => setOpen(false)}><X size={14} /></button></header><p>{text}</p><button className="nori-replay" onClick={() => void playNarration(text, "adult_demo")}><Volume2 size={14} /> Hear Nori</button><div className="nori-input"><input value={question} onChange={(event) => setQuestion(event.target.value)} placeholder="Ask about what you see…" onKeyDown={(event) => { if (event.key === "Enter") onAsk(); }} /><button onClick={onAsk} disabled={!question.trim() || asking}>{asking ? "…" : <ArrowRight size={16} />}</button></div><VoiceControl onTranscript={onTranscript} /><small><Mic size={11} /> Voice listens only after a tap.</small></div>}
     <button className="nori-character-button" onClick={() => setOpen(!open)} aria-label="Ask Nori"><span className="nori-antenna">✦</span><span className="nori-eyes"><i /><i /></span><span className="nori-smile" /></button>
     <b>Nori</b>
   </div>;
