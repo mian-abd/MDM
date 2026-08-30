@@ -278,7 +278,8 @@ export function TopicWorld({ topic, label, request }: TopicWorldProps) {
     if (!mount || topic === "rocket") return;
     const scene = new THREE.Scene();
     const camera = new THREE.PerspectiveCamera(topic === "space" ? 49 : 38, 1, 0.1, 100);
-    camera.position.set(...(topic === "space" ? [0, 7.7, 14.3] : topic === "blackhole" ? [0, 0.24, 8.8] : [0, 1.1, 8]));
+    const cameraPosition: [number, number, number] = topic === "space" ? [0, 7.7, 14.3] : topic === "blackhole" ? [0, 0.24, 8.8] : [0, 1.1, 8];
+    camera.position.set(...cameraPosition);
     camera.lookAt(0, 0, 0);
     const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: "high-performance" });
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
@@ -320,7 +321,7 @@ export function TopicWorld({ topic, label, request }: TopicWorldProps) {
         update?.(seconds);
       } else {
         const group = subject as THREE.Group;
-        group.rotation.y += topic === "blackhole" ? 0.005 : 0.0045;
+        group.rotation.y += 0.0045;
         group.rotation.x += Math.sin(seconds * 0.35) * 0.0008;
       }
       renderer.render(scene, camera);
